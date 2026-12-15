@@ -1,0 +1,25 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers Python compilés et caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Variables d'environnement (secrets)
+.env
+.env.local
+
+# IDE PyCharm / VS Code
+.idea/
+.vscode/
+
+# Fichiers temporaires Draw.io et système
+*.bkp
+*.dtmp
+~$*
+.DS_Store
+Thumbs.db
