@@ -7,6 +7,13 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
+from app.modules.clients.models import ClientExpediteur  # noqa: F401
+from app.modules.colis.models import Colis  # noqa: F401
+from app.modules.destinataires.models import Destinataire  # noqa: F401
+from app.modules.historique.models import HistoriqueLivraison  # noqa: F401
+from app.modules.livreurs.models import Livreur  # noqa: F401
+from app.modules.zones.models import Zone  # noqa: F401
+from app.modules.zones.router import router as zones_router
 
 logger = logging.getLogger("app.main")
 
@@ -28,6 +35,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.include_router(zones_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
