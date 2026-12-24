@@ -14,6 +14,7 @@ from app.modules.historique.models import HistoriqueLivraison  # noqa: F401
 from app.modules.livreurs.models import Livreur  # noqa: F401
 from app.modules.zones.models import Zone  # noqa: F401
 from app.modules.zones.router import router as zones_router
+from app.modules.livreurs.router import router as livreurs_router
 
 logger = logging.getLogger("app.main")
 
@@ -36,6 +37,7 @@ app = FastAPI(
 
 register_exception_handlers(app)
 app.include_router(zones_router, prefix="/api/v1")
+app.include_router(livreurs_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])
