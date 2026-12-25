@@ -1,0 +1,151 @@
+from fastapi import APIRouter, Depends, Path, Query, status
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.colis.models import StatutColis
+from app.modules.colis.schemas import (
+    ColisCreate,
+    ColisRead,
+    ColisStatutUpdate,
+    ColisUpdate,
+)
+from app.modules.colis.service import ColisService
+from app.modules.historique.schemas import HistoriqueRead
+from app.modules.historique.service import HistoriqueService
+
+router = APIRouter(prefix="/colis", tags=["Colis"])
+
+
+def get_colis_service(db: Session = Depends(get_db)) -> ColisService:
+    return ColisService(db)
+
+
+def get_historique_service(db: Session = Depends(get_db)) -> HistoriqueService:
+    return HistoriqueService(db)
+
+
+@router.get(
+    "",
+    response_model=PagedResponse[ColisRead],
+    summary="Lister les colis (paginé, triable et filtrable)",
+)
+def list_colis(
+    statut: StatutColis | None = Query(default=None, description="Filtrer par statut"),
+    priorite: str | None = Query(default=None, max_length=50, description="Filtrer par priorité"),
+    ville_destination: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Filtrer par ville de destination",
+    ),
+    zone_id: int | None = Query(default=None, ge=1, description="Filtrer par zone"),
+    livreur_id: int | None = Query(default=None, ge=1, description="Filtrer par livreur"),
+    client_id: int | None = Query(default=None, ge=1, description="Filtrer par client"),
+    destinataire_id: int | None = Query(
+        default=None,
+        ge=1,
+        description="Filtrer par destinataire",
+    ),
+    params: PageParams = Depends(get_page_params),
+    service: ColisService = Depends(get_colis_service),
+) -> PagedResponse[ColisRead]:
+    items, total = service.list_colis(
+        params=params,
+        statut=statut,
+        priorite=priorite,
+        ville_destination=ville_destination,
+        zone_id=zone_id,
+        livreur_id=livreur_id,
+        client_id=client_id,
+        destinataire_id=destinataire_id,
+    )
+    return PagedResponse[ColisRead].create(
+        items=[ColisRead.model_validate(colis) for colis in items],
+        total=total,
+        params=params,
+    )
+
+
+@router.get(
+    "/{colis_id}",
+    response_model=ColisRead,
+    summary="Récupérer un colis par son ID",
+)
+def get_colis(
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> ColisRead:
+    colis = service.get_colis(colis_id)
+    return ColisRead.model_validate(colis)
+
+
+@router.get(
+    "/{colis_id}/historique",
+    response_model=PagedResponse[HistoriqueRead],
+    summary="Récupérer l'historique d'un colis",
+)
+def list_colis_historique(
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    params: PageParams = Depends(get_page_params),
+    service: HistoriqueService = Depends(get_historique_service),
+) -> PagedResponse[HistoriqueRead]:
+    items, total = service.list_by_colis(colis_id=colis_id, params=params)
+    return PagedResponse[HistoriqueRead].create(
+        items=[HistoriqueRead.model_validate(entry) for entry in items],
+        total=total,
+        params=params,
+    )
+
+
+@router.post(
+    "",
+    response_model=ColisRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer un nouveau colis",
+)
+def create_colis(
+    payload: ColisCreate,
+    service: ColisService = Depends(get_colis_service),
+) -> ColisRead:
+    colis = service.create_colis(payload)
+    return ColisRead.model_validate(colis)
+
+
+@router.patch(
+    "/{colis_id}",
+    response_model=ColisRead,
+    summary="Mettre à jour partiellement un colis (hors statut)",
+)
+def update_colis(
+    payload: ColisUpdate,
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> ColisRead:
+    colis = service.update_colis(colis_id, payload)
+    return ColisRead.model_validate(colis)
+
+
+@router.patch(
+    "/{colis_id}/statut",
+    response_model=ColisRead,
+    summary="Changer le statut d'un colis et enregistrer l'historique",
+)
+def change_colis_statut(
+    payload: ColisStatutUpdate,
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> ColisRead:
+    colis = service.change_statut(colis_id, payload)
+    return ColisRead.model_validate(colis)
+
+
+@router.delete(
+    "/{colis_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer un colis (et son historique en cascade)",
+)
+def delete_colis(
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> None:
+    service.delete_colis(colis_id)
