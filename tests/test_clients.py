@@ -187,3 +187,13 @@ def test_delete_client_and_not_found(client: TestClient) -> None:
     missing_del = client.delete(f"/api/v1/clients/{client_id}")
     assert missing_del.status_code == 404
     assert missing_del.json()["code"] == "ENTITY_NOT_FOUND"
+
+
+def test_list_clients_search_by_keyword(client: TestClient) -> None:
+    _create_client(client, nom="Alami", email="alami@smartlogi.ma", telephone="0612345678", adresse="Casablanca")
+    _create_client(client, nom="Idrissi", email="idrissi@smartlogi.ma", telephone="0699887766", adresse="Tanger")
+
+    assert client.get("/api/v1/clients?search=069988").json()["total"] == 1
+    assert client.get("/api/v1/clients?search=casa").json()["total"] == 1
+    assert client.get("/api/v1/clients?search=ALAMI@").json()["total"] == 1
+    assert client.get("/api/v1/clients?search=inexistant").json()["total"] == 0

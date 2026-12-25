@@ -39,6 +39,7 @@ class LivreurService:
         self,
         params: PageParams,
         zone_id: int | None = None,
+        search: str | None = None,
     ) -> tuple[list[Livreur], int]:
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
@@ -52,6 +53,7 @@ class LivreurService:
             sort_by=sort_by,
             descending=params.order == SortOrder.DESC,
             zone_id=zone_id,
+            search=search,
         )
 
     def create_livreur(self, payload: LivreurCreate) -> Livreur:

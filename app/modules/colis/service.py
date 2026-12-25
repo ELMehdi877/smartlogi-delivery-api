@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,12 +14,21 @@ from app.modules.clients.repository import ClientRepository
 from app.modules.colis.mapper import to_entity
 from app.modules.colis.models import Colis, StatutColis
 from app.modules.colis.repository import ColisRepository
-from app.modules.colis.schemas import ColisCreate, ColisStatutUpdate, ColisUpdate
+from app.modules.colis.schemas import (
+    ColisAssignRequest,
+    ColisCreate,
+    ColisStatutUpdate,
+    ColisUpdate,
+)
 from app.modules.destinataires.repository import DestinataireRepository
 from app.modules.historique.mapper import to_entity as to_historique_entity
+from app.modules.historique.models import HistoriqueLivraison
 from app.modules.historique.repository import HistoriqueRepository
 from app.modules.livreurs.repository import LivreurRepository
+from app.modules.zones.models import Zone
 from app.modules.zones.repository import ZoneRepository
+
+logger = logging.getLogger("app.modules.colis")
 
 
 class ColisService:
@@ -74,6 +85,17 @@ class ColisService:
             raise EntityNotFoundError(f"Colis avec l'id {colis_id} introuvable")
         return colis
 
+    def get_suivi(
+        self,
+        colis_id: int,
+    ) -> tuple[Colis, Zone, list[HistoriqueLivraison]]:
+        colis = self.get_colis(colis_id)
+        zone = self.zone_repo.get_by_id(colis.zone_id)
+        if zone is None:
+            raise EntityNotFoundError(f"Zone avec l'id {colis.zone_id} introuvable")
+        historiques = self.historique_repo.list_all_by_colis(colis_id)
+        return colis, zone, historiques
+
     def list_colis(
         self,
         params: PageParams,
@@ -84,6 +106,7 @@ class ColisService:
         livreur_id: int | None = None,
         client_id: int | None = None,
         destinataire_id: int | None = None,
+        search: str | None = None,
     ) -> tuple[list[Colis], int]:
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
@@ -103,6 +126,7 @@ class ColisService:
             livreur_id=livreur_id,
             client_id=client_id,
             destinataire_id=destinataire_id,
+            search=search,
         )
 
     def create_colis(self, payload: ColisCreate) -> Colis:
@@ -124,6 +148,13 @@ class ColisService:
             )
             self.db.commit()
             self.db.refresh(created)
+            logger.info(
+                "Colis créé: id=%s statut=%s zone_id=%s livreur_id=%s",
+                created.id,
+                created.statut.value,
+                created.zone_id,
+                created.livreur_id,
+            )
             return created
         except IntegrityError as exc:
             self.db.rollback()
@@ -197,6 +228,7 @@ class ColisService:
             )
 
         try:
+            previous_statut = colis.statut
             updated = self.repo.update(colis, {"statut": payload.statut})
             self.historique_repo.create(
                 to_historique_entity(
@@ -207,6 +239,12 @@ class ColisService:
             )
             self.db.commit()
             self.db.refresh(updated)
+            logger.info(
+                "Statut colis modifié: id=%s %s -> %s",
+                updated.id,
+                previous_statut.value,
+                updated.statut.value,
+            )
             return updated
         except IntegrityError as exc:
             self.db.rollback()
@@ -214,11 +252,56 @@ class ColisService:
                 raise ConflictError("Conflit lors de la mise à jour du statut") from exc
             raise
 
+    def assign_livreur(self, colis_id: int, payload: ColisAssignRequest) -> Colis:
+        colis = self.get_colis(colis_id)
+        if colis.statut == StatutColis.LIVRE:
+            raise BusinessRuleError(
+                f"Impossible d'assigner un livreur au colis {colis_id} car il est déjà livré"
+            )
+
+        livreur = self.livreur_repo.get_by_id(payload.livreur_id)
+        if livreur is None:
+            raise EntityNotFoundError(
+                f"Livreur avec l'id {payload.livreur_id} introuvable"
+            )
+
+        if livreur.zone_id is None:
+            raise BusinessRuleError(
+                f"Le livreur {livreur.id} n'est rattaché à aucune zone et ne peut pas "
+                f"être assigné au colis {colis_id} (zone {colis.zone_id})"
+            )
+
+        if livreur.zone_id != colis.zone_id:
+            raise BusinessRuleError(
+                f"Le livreur {livreur.id} appartient à la zone {livreur.zone_id}, "
+                f"incompatible avec la zone {colis.zone_id} du colis {colis_id}"
+            )
+
+        try:
+            updated = self.repo.update(colis, {"livreur_id": livreur.id})
+            self.db.commit()
+            self.db.refresh(updated)
+            logger.info(
+                "Colis assigné: id=%s livreur_id=%s zone_id=%s",
+                updated.id,
+                livreur.id,
+                updated.zone_id,
+            )
+            return updated
+        except IntegrityError as exc:
+            self.db.rollback()
+            if get_pgcode(exc) == "23503":
+                raise EntityNotFoundError(
+                    f"Livreur avec l'id {payload.livreur_id} introuvable"
+                ) from exc
+            raise
+
     def delete_colis(self, colis_id: int) -> None:
         colis = self.get_colis(colis_id)
         try:
             self.repo.delete(colis)
             self.db.commit()
+            logger.info("Colis supprimé: id=%s", colis_id)
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) in {"23001", "23503"}:

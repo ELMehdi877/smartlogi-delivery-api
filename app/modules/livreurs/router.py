@@ -25,10 +25,15 @@ def list_livreurs(
         ge=1,
         description="Filtrer par identifiant de zone",
     ),
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Rechercher par nom, prénom, email, téléphone, adresse ou véhicule",
+    ),
     params: PageParams = Depends(get_page_params),
     service: LivreurService = Depends(get_livreur_service),
 ) -> PagedResponse[LivreurRead]:
-    items, total = service.list_livreurs(params, zone_id=zone_id)
+    items, total = service.list_livreurs(params, zone_id=zone_id, search=search)
     return PagedResponse[LivreurRead].create(
         items=to_read_list(items),
         total=total,

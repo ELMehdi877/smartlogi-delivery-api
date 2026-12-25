@@ -60,6 +60,17 @@ class HistoriqueRepository:
         items = list(self.db.scalars(stmt).all())
         return items, total
 
+    def list_all_by_colis(self, colis_id: int) -> list[HistoriqueLivraison]:
+        stmt = (
+            select(HistoriqueLivraison)
+            .where(HistoriqueLivraison.colis_id == colis_id)
+            .order_by(
+                asc(HistoriqueLivraison.date_changement),
+                asc(HistoriqueLivraison.id),
+            )
+        )
+        return list(self.db.scalars(stmt).all())
+
     def create(self, historique: HistoriqueLivraison) -> HistoriqueLivraison:
         self.db.add(historique)
         self.db.flush()

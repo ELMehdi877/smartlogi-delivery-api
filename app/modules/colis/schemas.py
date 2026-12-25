@@ -74,3 +74,35 @@ class ColisRead(ColisBase):
     statut: StatutColis
     created_at: datetime
     updated_at: datetime
+
+
+class ColisAssignRequest(BaseModel):
+    """Schéma d'entrée pour l'affectation d'un livreur à un colis."""
+
+    livreur_id: int = Field(..., ge=1)
+
+
+class ColisSuiviEtape(BaseModel):
+    """Étape chronologique exposée dans la vue de suivi destinataire."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    statut_colis: str
+    date_changement: datetime
+    commentaire: str | None
+
+
+class ColisSuiviRead(BaseModel):
+    """Vue épurée de suivi d'un colis destinée au destinataire."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    statut: StatutColis
+    priorite: str
+    ville_destination: str
+    zone_nom: str
+    zone_code_postal: str
+    created_at: datetime
+    updated_at: datetime
+    historique: list[ColisSuiviEtape]

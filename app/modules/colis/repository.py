@@ -1,4 +1,4 @@
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.colis.models import Colis, StatutColis
@@ -40,6 +40,7 @@ class ColisRepository:
         livreur_id: int | None = None,
         client_id: int | None = None,
         destinataire_id: int | None = None,
+        search: str | None = None,
     ) -> tuple[list[Colis], int]:
         count_stmt = select(func.count()).select_from(Colis)
         stmt = select(Colis)
@@ -71,6 +72,22 @@ class ColisRepository:
             if value is not None:
                 count_stmt = count_stmt.where(column == value)
                 stmt = stmt.where(column == value)
+
+        if search is not None and search.strip():
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            condition = or_(
+                Colis.description.ilike(pattern, escape="\\"),
+                Colis.priorite.ilike(pattern, escape="\\"),
+                Colis.ville_destination.ilike(pattern, escape="\\"),
+            )
+            count_stmt = count_stmt.where(condition)
+            stmt = stmt.where(condition)
 
         total = self.db.scalar(count_stmt) or 0
         order_col = self.SORT_COLUMNS[sort_by]

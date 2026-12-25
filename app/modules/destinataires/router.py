@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -24,10 +24,15 @@ def get_destinataire_service(db: Session = Depends(get_db)) -> DestinataireServi
     summary="Lister les destinataires (paginé et triable)",
 )
 def list_destinataires(
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Rechercher par nom, prénom, email, téléphone ou adresse",
+    ),
     params: PageParams = Depends(get_page_params),
     service: DestinataireService = Depends(get_destinataire_service),
 ) -> PagedResponse[DestinataireRead]:
-    items, total = service.list_destinataires(params)
+    items, total = service.list_destinataires(params, search=search)
     return PagedResponse[DestinataireRead].create(
         items=to_read_list(items),
         total=total,

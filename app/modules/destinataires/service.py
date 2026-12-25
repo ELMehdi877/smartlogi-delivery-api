@@ -31,7 +31,11 @@ class DestinataireService:
             )
         return destinataire
 
-    def list_destinataires(self, params: PageParams) -> tuple[list[Destinataire], int]:
+    def list_destinataires(
+        self,
+        params: PageParams,
+        search: str | None = None,
+    ) -> tuple[list[Destinataire], int]:
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
             allowed = ", ".join(sorted(self.repo.SORT_COLUMNS))
@@ -43,6 +47,7 @@ class DestinataireService:
             limit=params.size,
             sort_by=sort_by,
             descending=params.order == SortOrder.DESC,
+            search=search,
         )
 
     def create_destinataire(self, payload: DestinataireCreate) -> Destinataire:
