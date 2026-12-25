@@ -29,7 +29,11 @@ class ClientService:
             raise EntityNotFoundError(f"Client avec l'id {client_id} introuvable")
         return client
 
-    def list_clients(self, params: PageParams) -> tuple[list[ClientExpediteur], int]:
+    def list_clients(
+        self,
+        params: PageParams,
+        search: str | None = None,
+    ) -> tuple[list[ClientExpediteur], int]:
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
             allowed = ", ".join(sorted(self.repo.SORT_COLUMNS))
@@ -41,6 +45,7 @@ class ClientService:
             limit=params.size,
             sort_by=sort_by,
             descending=params.order == SortOrder.DESC,
+            search=search,
         )
 
     def create_client(self, payload: ClientCreate) -> ClientExpediteur:

@@ -27,7 +27,11 @@ class ZoneService:
             raise EntityNotFoundError(f"Zone avec l'id {zone_id} introuvable")
         return zone
 
-    def list_zones(self, params: PageParams) -> tuple[list[Zone], int]:
+    def list_zones(
+        self,
+        params: PageParams,
+        search: str | None = None,
+    ) -> tuple[list[Zone], int]:
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
             allowed = ", ".join(sorted(self.repo.SORT_COLUMNS))
@@ -39,6 +43,7 @@ class ZoneService:
             limit=params.size,
             sort_by=sort_by,
             descending=params.order == SortOrder.DESC,
+            search=search,
         )
 
     def create_zone(self, payload: ZoneCreate) -> Zone:

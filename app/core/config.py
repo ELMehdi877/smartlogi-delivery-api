@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
 
     CHATBOT_API_URL: str | None = None
     CHATBOT_API_KEY: str | None = None
+    CHATBOT_MODEL: str | None = None
+    CHATBOT_TIMEOUT_SECONDS: float = Field(default=60.0, gt=0)
 
 
 @lru_cache

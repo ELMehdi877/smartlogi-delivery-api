@@ -1,4 +1,4 @@
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.livreurs.models import Livreur
@@ -35,6 +35,7 @@ class LivreurRepository:
         sort_by: str = "id",
         descending: bool = False,
         zone_id: int | None = None,
+        search: str | None = None,
     ) -> tuple[list[Livreur], int]:
         count_stmt = select(func.count()).select_from(Livreur)
         stmt = select(Livreur)
@@ -42,6 +43,25 @@ class LivreurRepository:
         if zone_id is not None:
             count_stmt = count_stmt.where(Livreur.zone_id == zone_id)
             stmt = stmt.where(Livreur.zone_id == zone_id)
+
+        if search is not None and search.strip():
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            condition = or_(
+                Livreur.nom.ilike(pattern, escape="\\"),
+                Livreur.prenom.ilike(pattern, escape="\\"),
+                Livreur.email.ilike(pattern, escape="\\"),
+                Livreur.telephone.ilike(pattern, escape="\\"),
+                Livreur.adresse.ilike(pattern, escape="\\"),
+                Livreur.vehicule.ilike(pattern, escape="\\"),
+            )
+            count_stmt = count_stmt.where(condition)
+            stmt = stmt.where(condition)
 
         total = self.db.scalar(count_stmt) or 0
         column = self.SORT_COLUMNS[sort_by]

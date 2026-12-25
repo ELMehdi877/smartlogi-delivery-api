@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -20,10 +20,15 @@ def get_zone_service(db: Session = Depends(get_db)) -> ZoneService:
     summary="Lister les zones (paginé et triable)",
 )
 def list_zones(
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Rechercher par nom ou code postal",
+    ),
     params: PageParams = Depends(get_page_params),
     service: ZoneService = Depends(get_zone_service),
 ) -> PagedResponse[ZoneRead]:
-    items, total = service.list_zones(params)
+    items, total = service.list_zones(params, search=search)
     return PagedResponse[ZoneRead].create(
         items=to_read_list(items),
         total=total,

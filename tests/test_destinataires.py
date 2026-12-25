@@ -187,3 +187,13 @@ def test_delete_destinataire_and_not_found(client: TestClient) -> None:
     missing_del = client.delete(f"/api/v1/destinataires/{dest_id}")
     assert missing_del.status_code == 404
     assert missing_del.json()["code"] == "ENTITY_NOT_FOUND"
+
+
+def test_list_destinataires_search_by_keyword(client: TestClient) -> None:
+    _create_destinataire(client, nom="Bennani", email="bennani@smartlogi.ma", telephone="0655443322", adresse="Rabat")
+    _create_destinataire(client, nom="Fassi", email="fassi@smartlogi.ma", telephone="0611112222", adresse="Fes")
+
+    assert client.get("/api/v1/destinataires?search=065544").json()["total"] == 1
+    assert client.get("/api/v1/destinataires?search=fes").json()["total"] == 1
+    assert client.get("/api/v1/destinataires?search=bennani").json()["total"] == 1
+    assert client.get("/api/v1/destinataires?search=inexistant").json()["total"] == 0

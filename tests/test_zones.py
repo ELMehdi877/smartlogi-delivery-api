@@ -143,3 +143,23 @@ def test_delete_zone_and_not_found(client: TestClient) -> None:
     missing_del = client.delete(f"/api/v1/zones/{zone_id}")
     assert missing_del.status_code == 404
     assert missing_del.json()["code"] == "ENTITY_NOT_FOUND"
+
+
+def test_list_zones_search_and_wildcard_escape(client: TestClient) -> None:
+    _create_zone(client, nom="Maarif Centre", code_postal="20100")
+    _create_zone(client, nom="Agdal_Nord", code_postal="10090")
+
+    by_name = client.get("/api/v1/zones?search=maarif")
+    assert by_name.status_code == 200
+    assert by_name.json()["total"] == 1
+    assert by_name.json()["items"][0]["code_postal"] == "20100"
+
+    by_cp = client.get("/api/v1/zones?search=10090")
+    assert by_cp.status_code == 200
+    assert by_cp.json()["total"] == 1
+
+    wildcard = client.get("/api/v1/zones?search=Agdal_N")
+    assert wildcard.status_code == 200
+    assert wildcard.json()["total"] == 1
+    assert client.get("/api/v1/zones?search=%25").json()["total"] == 0
+    assert client.get("/api/v1/zones?search=   ").json()["total"] == 2

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -20,10 +20,15 @@ def get_client_service(db: Session = Depends(get_db)) -> ClientService:
     summary="Lister les clients expéditeurs (paginé et triable)",
 )
 def list_clients(
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Rechercher par nom, prénom, email, téléphone ou adresse",
+    ),
     params: PageParams = Depends(get_page_params),
     service: ClientService = Depends(get_client_service),
 ) -> PagedResponse[ClientRead]:
-    items, total = service.list_clients(params)
+    items, total = service.list_clients(params, search=search)
     return PagedResponse[ClientRead].create(
         items=to_read_list(items),
         total=total,

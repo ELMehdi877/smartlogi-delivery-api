@@ -1,4 +1,4 @@
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.clients.models import ClientExpediteur
@@ -34,11 +34,33 @@ class ClientRepository:
         limit: int = 20,
         sort_by: str = "id",
         descending: bool = False,
+        search: str | None = None,
     ) -> tuple[list[ClientExpediteur], int]:
-        total = self.db.scalar(select(func.count()).select_from(ClientExpediteur)) or 0
+        count_stmt = select(func.count()).select_from(ClientExpediteur)
+        stmt = select(ClientExpediteur)
+
+        if search is not None and search.strip():
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            condition = or_(
+                ClientExpediteur.nom.ilike(pattern, escape="\\"),
+                ClientExpediteur.prenom.ilike(pattern, escape="\\"),
+                ClientExpediteur.email.ilike(pattern, escape="\\"),
+                ClientExpediteur.telephone.ilike(pattern, escape="\\"),
+                ClientExpediteur.adresse.ilike(pattern, escape="\\"),
+            )
+            count_stmt = count_stmt.where(condition)
+            stmt = stmt.where(condition)
+
+        total = self.db.scalar(count_stmt) or 0
         column = self.SORT_COLUMNS[sort_by]
         order_expr = desc(column) if descending else asc(column)
-        stmt = select(ClientExpediteur).order_by(order_expr)
+        stmt = stmt.order_by(order_expr)
         if column is not ClientExpediteur.id:
             stmt = stmt.order_by(asc(ClientExpediteur.id))
         stmt = stmt.offset(offset).limit(limit)

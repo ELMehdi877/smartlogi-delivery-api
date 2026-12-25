@@ -1,3 +1,6 @@
+import logging
+
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -417,3 +420,212 @@ def test_delete_livreur_sets_colis_livreur_id_null(client: TestClient) -> None:
     colis = client.get(f"/api/v1/colis/{colis_id}")
     assert colis.status_code == 200
     assert colis.json()["livreur_id"] is None
+
+
+def test_list_colis_search_combined_with_filters(client: TestClient) -> None:
+    deps = _create_deps(client)
+    c1 = _create_colis(
+        client,
+        deps,
+        description="Laptop Dell XPS",
+        priorite="URGENTE",
+        ville_destination="Casablanca",
+    )
+    _create_colis(
+        client,
+        deps,
+        description="Chargeur telephone",
+        priorite="NORMALE",
+        ville_destination="Rabat",
+    )
+    _create_colis(
+        client,
+        deps,
+        description="Laptop HP 100%_ok",
+        priorite="NORMALE",
+        ville_destination="Casablanca",
+    )
+
+    by_desc = client.get("/api/v1/colis?search=laptop")
+    assert by_desc.status_code == 200
+    assert by_desc.json()["total"] == 2
+
+    combined = client.get("/api/v1/colis?search=laptop&priorite=urgente")
+    assert combined.status_code == 200
+    assert combined.json()["total"] == 1
+    assert combined.json()["items"][0]["id"] == c1["id"]
+
+    by_ville = client.get("/api/v1/colis?search=rabat")
+    assert by_ville.status_code == 200
+    assert by_ville.json()["total"] == 1
+
+    wildcard = client.get("/api/v1/colis?search=100%25_ok")
+    assert wildcard.status_code == 200
+    assert wildcard.json()["total"] == 1
+    assert client.get("/api/v1/colis?search=   ").json()["total"] == 3
+
+
+def test_assign_livreur_success_reassign_and_logs(
+    client: TestClient,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    deps = _create_deps(client)
+    colis = _create_colis(client, deps)
+    second_livreur = client.post(
+        "/api/v1/livreurs",
+        json={
+            "nom": "Idrissi",
+            "prenom": "Omar",
+            "email": "omar.idrissi@smartlogi.ma",
+            "telephone": "0622334455",
+            "adresse": "Casablanca",
+            "vehicule": "Camionnette",
+            "zone_id": deps["zone"]["id"],
+        },
+    ).json()
+
+    with caplog.at_level(logging.INFO, logger="app.modules.colis"):
+        res = client.patch(
+            f"/api/v1/colis/{colis['id']}/assigner",
+            json={"livreur_id": deps["livreur"]["id"]},
+        )
+    assert res.status_code == 200
+    assert res.json()["livreur_id"] == deps["livreur"]["id"]
+    assert "Colis assigné:" in caplog.text
+
+    reassigned = client.patch(
+        f"/api/v1/colis/{colis['id']}/assigner",
+        json={"livreur_id": second_livreur["id"]},
+    )
+    assert reassigned.status_code == 200
+    assert reassigned.json()["livreur_id"] == second_livreur["id"]
+
+
+def test_assign_livreur_unknown_colis_or_livreur_returns_404(
+    client: TestClient,
+) -> None:
+    deps = _create_deps(client)
+    colis = _create_colis(client, deps)
+
+    missing_colis = client.patch(
+        "/api/v1/colis/999999/assigner",
+        json={"livreur_id": deps["livreur"]["id"]},
+    )
+    assert missing_colis.status_code == 404
+    assert missing_colis.json()["code"] == "ENTITY_NOT_FOUND"
+
+    missing_livreur = client.patch(
+        f"/api/v1/colis/{colis['id']}/assigner",
+        json={"livreur_id": 999999},
+    )
+    assert missing_livreur.status_code == 404
+    assert missing_livreur.json()["code"] == "ENTITY_NOT_FOUND"
+
+
+def test_assign_livreur_wrong_zone_or_without_zone_returns_400(
+    client: TestClient,
+) -> None:
+    deps = _create_deps(client)
+    colis = _create_colis(client, deps)
+    other_zone = client.post(
+        "/api/v1/zones",
+        json={"nom": "Agdal", "code_postal": "10090"},
+    ).json()
+    other_livreur = client.post(
+        "/api/v1/livreurs",
+        json={
+            "nom": "Fassi",
+            "prenom": "Nabil",
+            "email": "nabil.fassi@smartlogi.ma",
+            "telephone": "0633445566",
+            "adresse": "Rabat",
+            "vehicule": "Moto",
+            "zone_id": other_zone["id"],
+        },
+    ).json()
+    no_zone_livreur = client.post(
+        "/api/v1/livreurs",
+        json={
+            "nom": "Kabbaj",
+            "prenom": "Amine",
+            "email": "amine.kabbaj@smartlogi.ma",
+            "telephone": "0644556677",
+            "adresse": "Casablanca",
+            "vehicule": "Scooter",
+        },
+    ).json()
+
+    for bad_livreur in (other_livreur, no_zone_livreur):
+        res = client.patch(
+            f"/api/v1/colis/{colis['id']}/assigner",
+            json={"livreur_id": bad_livreur["id"]},
+        )
+        assert res.status_code == 400
+        assert res.json()["code"] == "BUSINESS_RULE_VIOLATION"
+
+
+def test_assign_livreur_delivered_colis_returns_400(
+    client: TestClient,
+) -> None:
+    deps = _create_deps(client)
+    colis = _create_colis(client, deps)
+    for statut in ("COLLECTE", "EN_STOCK", "EN_TRANSIT", "LIVRE"):
+        client.patch(
+            f"/api/v1/colis/{colis['id']}/statut",
+            json={"statut": statut},
+        )
+
+    res = client.patch(
+        f"/api/v1/colis/{colis['id']}/assigner",
+        json={"livreur_id": deps["livreur"]["id"]},
+    )
+    assert res.status_code == 400
+    assert res.json()["code"] == "BUSINESS_RULE_VIOLATION"
+
+
+def test_get_colis_suivi_returns_minimal_view_and_ordered_timeline(
+    client: TestClient,
+) -> None:
+    deps = _create_deps(client)
+    colis = _create_colis(client, deps, livreur_id=deps["livreur"]["id"])
+    client.patch(
+        f"/api/v1/colis/{colis['id']}/statut",
+        json={"statut": "COLLECTE", "commentaire": "Ramassé"},
+    )
+    client.patch(
+        f"/api/v1/colis/{colis['id']}/statut",
+        json={"statut": "EN_STOCK"},
+    )
+
+    res = client.get(f"/api/v1/colis/{colis['id']}/suivi")
+    assert res.status_code == 200
+    data = res.json()
+    assert set(data.keys()) == {
+        "id",
+        "statut",
+        "priorite",
+        "ville_destination",
+        "zone_nom",
+        "zone_code_postal",
+        "created_at",
+        "updated_at",
+        "historique",
+    }
+    assert data["statut"] == "EN_STOCK"
+    assert data["zone_nom"] == "Maarif"
+    assert data["zone_code_postal"] == "20100"
+    assert [item["statut_colis"] for item in data["historique"]] == [
+        "CREE",
+        "COLLECTE",
+        "EN_STOCK",
+    ]
+    assert [item["commentaire"] for item in data["historique"]] == [
+        "Colis créé",
+        "Ramassé",
+        None,
+    ]
+    for item in data["historique"]:
+        assert set(item.keys()) == {"statut_colis", "date_changement", "commentaire"}
+
+    assert client.get("/api/v1/colis/999999/suivi").status_code == 404
+    assert client.get("/api/v1/colis/0/suivi").status_code == 422

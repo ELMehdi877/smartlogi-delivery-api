@@ -1,4 +1,4 @@
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.zones.models import Zone
@@ -31,11 +31,30 @@ class ZoneRepository:
         limit: int = 20,
         sort_by: str = "id",
         descending: bool = False,
+        search: str | None = None,
     ) -> tuple[list[Zone], int]:
-        total = self.db.scalar(select(func.count()).select_from(Zone)) or 0
+        count_stmt = select(func.count()).select_from(Zone)
+        stmt = select(Zone)
+
+        if search is not None and search.strip():
+            escaped = (
+                search.strip()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            )
+            pattern = f"%{escaped}%"
+            condition = or_(
+                Zone.nom.ilike(pattern, escape="\\"),
+                Zone.code_postal.ilike(pattern, escape="\\"),
+            )
+            count_stmt = count_stmt.where(condition)
+            stmt = stmt.where(condition)
+
+        total = self.db.scalar(count_stmt) or 0
         column = self.SORT_COLUMNS[sort_by]
         order_expr = desc(column) if descending else asc(column)
-        stmt = select(Zone).order_by(order_expr)
+        stmt = stmt.order_by(order_expr)
         if column is not Zone.id:
             stmt = stmt.order_by(asc(Zone.id))
         stmt = stmt.offset(offset).limit(limit)

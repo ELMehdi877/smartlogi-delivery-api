@@ -3,12 +3,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
-from app.modules.colis.mapper import to_read, to_read_list
+from app.modules.colis.mapper import to_read, to_read_list, to_suivi_read
 from app.modules.colis.models import StatutColis
 from app.modules.colis.schemas import (
+    ColisAssignRequest,
     ColisCreate,
     ColisRead,
     ColisStatutUpdate,
+    ColisSuiviRead,
     ColisUpdate,
 )
 from app.modules.colis.service import ColisService
@@ -48,6 +50,11 @@ def list_colis(
         ge=1,
         description="Filtrer par destinataire",
     ),
+    search: str | None = Query(
+        default=None,
+        max_length=100,
+        description="Rechercher par description, priorité ou ville de destination",
+    ),
     params: PageParams = Depends(get_page_params),
     service: ColisService = Depends(get_colis_service),
 ) -> PagedResponse[ColisRead]:
@@ -60,6 +67,7 @@ def list_colis(
         livreur_id=livreur_id,
         client_id=client_id,
         destinataire_id=destinataire_id,
+        search=search,
     )
     return PagedResponse[ColisRead].create(
         items=to_read_list(items),
@@ -79,6 +87,19 @@ def get_colis(
 ) -> ColisRead:
     colis = service.get_colis(colis_id)
     return to_read(colis)
+
+
+@router.get(
+    "/{colis_id}/suivi",
+    response_model=ColisSuiviRead,
+    summary="Consulter le suivi simplifié d'un colis (vue destinataire)",
+)
+def get_colis_suivi(
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> ColisSuiviRead:
+    colis, zone, historiques = service.get_suivi(colis_id)
+    return to_suivi_read(colis, zone, historiques)
 
 
 @router.get(
@@ -138,6 +159,20 @@ def change_colis_statut(
     service: ColisService = Depends(get_colis_service),
 ) -> ColisRead:
     colis = service.change_statut(colis_id, payload)
+    return to_read(colis)
+
+
+@router.patch(
+    "/{colis_id}/assigner",
+    response_model=ColisRead,
+    summary="Assigner un livreur de la même zone à un colis",
+)
+def assign_colis_livreur(
+    payload: ColisAssignRequest,
+    colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
+    service: ColisService = Depends(get_colis_service),
+) -> ColisRead:
+    colis = service.assign_livreur(colis_id, payload)
     return to_read(colis)
 
 
