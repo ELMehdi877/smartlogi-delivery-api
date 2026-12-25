@@ -271,9 +271,27 @@ def test_delete_livreur_and_not_found(client: TestClient) -> None:
 def test_list_livreurs_search_combined_with_zone(client: TestClient) -> None:
     z1 = _create_zone(client, nom="Maarif", code_postal="20100")
     z2 = _create_zone(client, nom="Agdal", code_postal="10090")
-    _create_livreur(client, nom="Tazi", email="tazi@smartlogi.ma", vehicule="Moto electrique", zone_id=z1["id"])
-    _create_livreur(client, nom="Sefrioui", email="sef@smartlogi.ma", vehicule="Camionnette", zone_id=z1["id"])
-    _create_livreur(client, nom="Amrani", email="amr@smartlogi.ma", vehicule="Moto electrique", zone_id=z2["id"])
+    _create_livreur(
+        client,
+        nom="Tazi",
+        email="tazi@smartlogi.ma",
+        vehicule="Moto electrique",
+        zone_id=z1["id"],
+    )
+    _create_livreur(
+        client,
+        nom="Sefrioui",
+        email="sef@smartlogi.ma",
+        vehicule="Camionnette",
+        zone_id=z1["id"],
+    )
+    _create_livreur(
+        client,
+        nom="Amrani",
+        email="amr@smartlogi.ma",
+        vehicule="Moto electrique",
+        zone_id=z2["id"],
+    )
 
     by_vehicule = client.get("/api/v1/livreurs?search=moto")
     assert by_vehicule.status_code == 200

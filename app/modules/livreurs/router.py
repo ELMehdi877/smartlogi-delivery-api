@@ -18,6 +18,7 @@ def get_livreur_service(db: Session = Depends(get_db)) -> LivreurService:
     "",
     response_model=PagedResponse[LivreurRead],
     summary="Lister les livreurs (paginé, triable et filtrable par zone)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_livreurs(
     zone_id: int | None = Query(
@@ -45,6 +46,7 @@ def list_livreurs(
     "/{livreur_id}",
     response_model=LivreurRead,
     summary="Récupérer un livreur par son ID",
+    responses={404: {"description": "Livreur introuvable"}},
 )
 def get_livreur(
     livreur_id: int = Path(..., ge=1, description="Identifiant du livreur"),
@@ -59,6 +61,10 @@ def get_livreur(
     response_model=LivreurRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer un nouveau livreur",
+    responses={
+        404: {"description": "Zone introuvable"},
+        409: {"description": "Email déjà utilisé"},
+    },
 )
 def create_livreur(
     payload: LivreurCreate,
@@ -72,6 +78,11 @@ def create_livreur(
     "/{livreur_id}",
     response_model=LivreurRead,
     summary="Mettre à jour partiellement un livreur",
+    responses={
+        400: {"description": "Champ non nullable fourni à null"},
+        404: {"description": "Livreur ou zone introuvable"},
+        409: {"description": "Email déjà utilisé"},
+    },
 )
 def update_livreur(
     payload: LivreurUpdate,
@@ -86,6 +97,10 @@ def update_livreur(
     "/{livreur_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer un livreur",
+    responses={
+        404: {"description": "Livreur introuvable"},
+        409: {"description": "Conflit si le livreur est encore référencé"},
+    },
 )
 def delete_livreur(
     livreur_id: int = Path(..., ge=1, description="Identifiant du livreur"),

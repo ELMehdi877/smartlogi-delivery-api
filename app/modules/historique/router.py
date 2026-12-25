@@ -18,6 +18,7 @@ def get_historique_service(db: Session = Depends(get_db)) -> HistoriqueService:
     "",
     response_model=PagedResponse[HistoriqueRead],
     summary="Lister l'historique des livraisons (paginé, triable et filtrable)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_historiques(
     colis_id: int | None = Query(
@@ -50,6 +51,7 @@ def list_historiques(
     "/{historique_id}",
     response_model=HistoriqueRead,
     summary="Récupérer une entrée d'historique par son ID",
+    responses={404: {"description": "Entrée d'historique introuvable"}},
 )
 def get_historique(
     historique_id: int = Path(..., ge=1, description="Identifiant de l'historique"),

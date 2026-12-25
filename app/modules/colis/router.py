@@ -33,6 +33,7 @@ def get_historique_service(db: Session = Depends(get_db)) -> HistoriqueService:
     "",
     response_model=PagedResponse[ColisRead],
     summary="Lister les colis (paginé, triable et filtrable)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_colis(
     statut: StatutColis | None = Query(default=None, description="Filtrer par statut"),
@@ -80,6 +81,7 @@ def list_colis(
     "/{colis_id}",
     response_model=ColisRead,
     summary="Récupérer un colis par son ID",
+    responses={404: {"description": "Colis introuvable"}},
 )
 def get_colis(
     colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
@@ -93,6 +95,7 @@ def get_colis(
     "/{colis_id}/suivi",
     response_model=ColisSuiviRead,
     summary="Consulter le suivi simplifié d'un colis (vue destinataire)",
+    responses={404: {"description": "Colis ou zone introuvable"}},
 )
 def get_colis_suivi(
     colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
@@ -106,6 +109,10 @@ def get_colis_suivi(
     "/{colis_id}/historique",
     response_model=PagedResponse[HistoriqueRead],
     summary="Récupérer l'historique d'un colis",
+    responses={
+        400: {"description": "Champ de tri invalide"},
+        404: {"description": "Colis introuvable"},
+    },
 )
 def list_colis_historique(
     colis_id: int = Path(..., ge=1, description="Identifiant du colis"),
@@ -125,6 +132,11 @@ def list_colis_historique(
     response_model=ColisRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer un nouveau colis",
+    responses={
+        404: {
+            "description": "Client, destinataire, zone ou livreur introuvable",
+        },
+    },
 )
 def create_colis(
     payload: ColisCreate,
@@ -138,6 +150,10 @@ def create_colis(
     "/{colis_id}",
     response_model=ColisRead,
     summary="Mettre à jour partiellement un colis (hors statut)",
+    responses={
+        400: {"description": "Champ non nullable fourni à null"},
+        404: {"description": "Colis ou ressource référencée introuvable"},
+    },
 )
 def update_colis(
     payload: ColisUpdate,
@@ -152,6 +168,10 @@ def update_colis(
     "/{colis_id}/statut",
     response_model=ColisRead,
     summary="Changer le statut d'un colis et enregistrer l'historique",
+    responses={
+        400: {"description": "Transition de statut invalide"},
+        404: {"description": "Colis introuvable"},
+    },
 )
 def change_colis_statut(
     payload: ColisStatutUpdate,
@@ -166,6 +186,12 @@ def change_colis_statut(
     "/{colis_id}/assigner",
     response_model=ColisRead,
     summary="Assigner un livreur de la même zone à un colis",
+    responses={
+        400: {
+            "description": "Colis déjà livré ou zone du livreur incompatible",
+        },
+        404: {"description": "Colis ou livreur introuvable"},
+    },
 )
 def assign_colis_livreur(
     payload: ColisAssignRequest,
@@ -180,6 +206,7 @@ def assign_colis_livreur(
     "/{colis_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer un colis (et son historique en cascade)",
+    responses={404: {"description": "Colis introuvable"}},
 )
 def delete_colis(
     colis_id: int = Path(..., ge=1, description="Identifiant du colis"),

@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,8 @@ from app.modules.clients.mapper import to_entity
 from app.modules.clients.models import ClientExpediteur
 from app.modules.clients.repository import ClientRepository
 from app.modules.clients.schemas import ClientCreate, ClientUpdate
+
+logger = logging.getLogger("app.modules.clients")
 
 
 class ClientService:
@@ -57,6 +61,7 @@ class ClientService:
             created = self.repo.create(client)
             self.db.commit()
             self.db.refresh(created)
+            logger.info("Client créé: id=%s", created.id)
             return created
         except IntegrityError as exc:
             self.db.rollback()
@@ -94,6 +99,7 @@ class ClientService:
             updated = self.repo.update(client, data)
             self.db.commit()
             self.db.refresh(updated)
+            logger.info("Client mis à jour: id=%s", updated.id)
             return updated
         except IntegrityError as exc:
             self.db.rollback()
@@ -108,10 +114,12 @@ class ClientService:
         try:
             self.repo.delete(client)
             self.db.commit()
+            logger.info("Client supprimé: id=%s", client_id)
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
-                    f"Impossible de supprimer le client {client_id} car il est référencé par d'autres enregistrements"
+                    f"Impossible de supprimer le client {client_id} "
+                    "car il est référencé par d'autres enregistrements"
                 ) from exc
             raise

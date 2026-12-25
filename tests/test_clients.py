@@ -190,8 +190,20 @@ def test_delete_client_and_not_found(client: TestClient) -> None:
 
 
 def test_list_clients_search_by_keyword(client: TestClient) -> None:
-    _create_client(client, nom="Alami", email="alami@smartlogi.ma", telephone="0612345678", adresse="Casablanca")
-    _create_client(client, nom="Idrissi", email="idrissi@smartlogi.ma", telephone="0699887766", adresse="Tanger")
+    _create_client(
+        client,
+        nom="Alami",
+        email="alami@smartlogi.ma",
+        telephone="0612345678",
+        adresse="Casablanca",
+    )
+    _create_client(
+        client,
+        nom="Idrissi",
+        email="idrissi@smartlogi.ma",
+        telephone="0699887766",
+        adresse="Tanger",
+    )
 
     assert client.get("/api/v1/clients?search=069988").json()["total"] == 1
     assert client.get("/api/v1/clients?search=casa").json()["total"] == 1

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 
 class StatutColis(StrEnum):
-    """Valeurs provisoires : à vérifier avec ton cahier des charges avant Alembic."""
+    """Statuts possibles du cycle de vie linéaire d'un colis SmartLogi."""
 
     CREE = "CREE"
     COLLECTE = "COLLECTE"

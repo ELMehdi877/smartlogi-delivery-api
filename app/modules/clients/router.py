@@ -18,6 +18,7 @@ def get_client_service(db: Session = Depends(get_db)) -> ClientService:
     "",
     response_model=PagedResponse[ClientRead],
     summary="Lister les clients expéditeurs (paginé et triable)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_clients(
     search: str | None = Query(
@@ -40,6 +41,7 @@ def list_clients(
     "/{client_id}",
     response_model=ClientRead,
     summary="Récupérer un client expéditeur par son ID",
+    responses={404: {"description": "Client introuvable"}},
 )
 def get_client(
     client_id: int = Path(..., ge=1, description="Identifiant du client"),
@@ -54,6 +56,7 @@ def get_client(
     response_model=ClientRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer un nouveau client expéditeur",
+    responses={409: {"description": "Email déjà utilisé"}},
 )
 def create_client(
     payload: ClientCreate,
@@ -67,6 +70,11 @@ def create_client(
     "/{client_id}",
     response_model=ClientRead,
     summary="Mettre à jour partiellement un client expéditeur",
+    responses={
+        400: {"description": "Champ non nullable fourni à null"},
+        404: {"description": "Client introuvable"},
+        409: {"description": "Email déjà utilisé"},
+    },
 )
 def update_client(
     payload: ClientUpdate,
@@ -81,6 +89,10 @@ def update_client(
     "/{client_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer un client expéditeur",
+    responses={
+        404: {"description": "Client introuvable"},
+        409: {"description": "Client référencé par d'autres enregistrements"},
+    },
 )
 def delete_client(
     client_id: int = Path(..., ge=1, description="Identifiant du client"),

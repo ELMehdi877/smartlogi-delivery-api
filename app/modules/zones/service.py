@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,8 @@ from app.modules.zones.mapper import to_entity
 from app.modules.zones.models import Zone
 from app.modules.zones.repository import ZoneRepository
 from app.modules.zones.schemas import ZoneCreate, ZoneUpdate
+
+logger = logging.getLogger("app.modules.zones")
 
 
 class ZoneService:
@@ -55,6 +59,7 @@ class ZoneService:
             created = self.repo.create(zone)
             self.db.commit()
             self.db.refresh(created)
+            logger.info("Zone créée: id=%s", created.id)
             return created
         except IntegrityError as exc:
             self.db.rollback()
@@ -86,6 +91,7 @@ class ZoneService:
             updated = self.repo.update(zone, data)
             self.db.commit()
             self.db.refresh(updated)
+            logger.info("Zone mise à jour: id=%s", updated.id)
             return updated
         except IntegrityError as exc:
             self.db.rollback()
@@ -100,10 +106,12 @@ class ZoneService:
         try:
             self.repo.delete(zone)
             self.db.commit()
+            logger.info("Zone supprimée: id=%s", zone_id)
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
-                    f"Impossible de supprimer la zone {zone_id} car elle est référencée par des colis"
+                    f"Impossible de supprimer la zone {zone_id} "
+                    "car elle est référencée par des colis"
                 ) from exc
             raise

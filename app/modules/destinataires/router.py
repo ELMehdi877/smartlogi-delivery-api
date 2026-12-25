@@ -22,6 +22,7 @@ def get_destinataire_service(db: Session = Depends(get_db)) -> DestinataireServi
     "",
     response_model=PagedResponse[DestinataireRead],
     summary="Lister les destinataires (paginé et triable)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_destinataires(
     search: str | None = Query(
@@ -44,6 +45,7 @@ def list_destinataires(
     "/{destinataire_id}",
     response_model=DestinataireRead,
     summary="Récupérer un destinataire par son ID",
+    responses={404: {"description": "Destinataire introuvable"}},
 )
 def get_destinataire(
     destinataire_id: int = Path(..., ge=1, description="Identifiant du destinataire"),
@@ -58,6 +60,7 @@ def get_destinataire(
     response_model=DestinataireRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer un nouveau destinataire",
+    responses={409: {"description": "Email déjà utilisé"}},
 )
 def create_destinataire(
     payload: DestinataireCreate,
@@ -71,6 +74,11 @@ def create_destinataire(
     "/{destinataire_id}",
     response_model=DestinataireRead,
     summary="Mettre à jour partiellement un destinataire",
+    responses={
+        400: {"description": "Champ non nullable fourni à null"},
+        404: {"description": "Destinataire introuvable"},
+        409: {"description": "Email déjà utilisé"},
+    },
 )
 def update_destinataire(
     payload: DestinataireUpdate,
@@ -85,6 +93,12 @@ def update_destinataire(
     "/{destinataire_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer un destinataire",
+    responses={
+        404: {"description": "Destinataire introuvable"},
+        409: {
+            "description": "Destinataire référencé par d'autres enregistrements",
+        },
+    },
 )
 def delete_destinataire(
     destinataire_id: int = Path(..., ge=1, description="Identifiant du destinataire"),
