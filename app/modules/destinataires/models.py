@@ -16,4 +16,7 @@ class Destinataire(UserMixin, Base):
 
     __tablename__ = "destinataires"
 
-    colis: Mapped[list[Colis]] = relationship(back_populates="destinataire")
+    colis: Mapped[list[Colis]] = relationship(
+        back_populates="destinataire",
+        passive_deletes="all",
+    )

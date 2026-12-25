@@ -97,7 +97,7 @@ class ZoneService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if get_pgcode(exc) == "23503":
+            if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
                     f"Impossible de supprimer la zone {zone_id} car elle est référencée par des colis"
                 ) from exc

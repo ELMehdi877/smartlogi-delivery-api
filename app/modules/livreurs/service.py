@@ -132,7 +132,7 @@ class LivreurService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if get_pgcode(exc) == "23503":
+            if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
                     f"Impossible de supprimer le livreur {livreur_id} car il est référencé par d'autres enregistrements"
                 ) from exc
