@@ -32,4 +32,7 @@ class Zone(TimestampMixin, Base):
     )
 
     livreurs: Mapped[list[Livreur]] = relationship(back_populates="zone")
-    colis: Mapped[list[Colis]] = relationship(back_populates="zone")
+    colis: Mapped[list[Colis]] = relationship(
+        back_populates="zone",
+        passive_deletes="all",
+    )

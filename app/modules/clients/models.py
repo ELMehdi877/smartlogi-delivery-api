@@ -16,4 +16,7 @@ class ClientExpediteur(UserMixin, Base):
 
     __tablename__ = "clients"
 
-    colis: Mapped[list[Colis]] = relationship(back_populates="client")
+    colis: Mapped[list[Colis]] = relationship(
+        back_populates="client",
+        passive_deletes="all",
+    )
