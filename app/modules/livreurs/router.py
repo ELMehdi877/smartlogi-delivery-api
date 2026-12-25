@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.livreurs.mapper import to_read, to_read_list
 from app.modules.livreurs.schemas import LivreurCreate, LivreurRead, LivreurUpdate
 from app.modules.livreurs.service import LivreurService
 
@@ -29,7 +30,7 @@ def list_livreurs(
 ) -> PagedResponse[LivreurRead]:
     items, total = service.list_livreurs(params, zone_id=zone_id)
     return PagedResponse[LivreurRead].create(
-        items=[LivreurRead.model_validate(livreur) for livreur in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -45,7 +46,7 @@ def get_livreur(
     service: LivreurService = Depends(get_livreur_service),
 ) -> LivreurRead:
     livreur = service.get_livreur(livreur_id)
-    return LivreurRead.model_validate(livreur)
+    return to_read(livreur)
 
 
 @router.post(
@@ -59,7 +60,7 @@ def create_livreur(
     service: LivreurService = Depends(get_livreur_service),
 ) -> LivreurRead:
     livreur = service.create_livreur(payload)
-    return LivreurRead.model_validate(livreur)
+    return to_read(livreur)
 
 
 @router.patch(
@@ -73,7 +74,7 @@ def update_livreur(
     service: LivreurService = Depends(get_livreur_service),
 ) -> LivreurRead:
     livreur = service.update_livreur(livreur_id, payload)
-    return LivreurRead.model_validate(livreur)
+    return to_read(livreur)
 
 
 @router.delete(

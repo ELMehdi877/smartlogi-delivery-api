@@ -1,6 +1,7 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.database import get_pgcode
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
@@ -8,18 +9,15 @@ from app.core.exceptions import (
 )
 from app.core.pagination import PageParams, SortOrder
 from app.modules.clients.repository import ClientRepository
+from app.modules.colis.mapper import to_entity
 from app.modules.colis.models import Colis, StatutColis
 from app.modules.colis.repository import ColisRepository
 from app.modules.colis.schemas import ColisCreate, ColisStatutUpdate, ColisUpdate
 from app.modules.destinataires.repository import DestinataireRepository
-from app.modules.historique.models import HistoriqueLivraison
+from app.modules.historique.mapper import to_entity as to_historique_entity
 from app.modules.historique.repository import HistoriqueRepository
 from app.modules.livreurs.repository import LivreurRepository
 from app.modules.zones.repository import ZoneRepository
-
-
-def _get_pgcode(exc: IntegrityError) -> str | None:
-    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)
 
 
 class ColisService:
@@ -114,11 +112,11 @@ class ColisService:
         if payload.livreur_id is not None:
             self._ensure_livreur_exists(payload.livreur_id)
 
-        colis = Colis(**payload.model_dump(), statut=StatutColis.CREE)
+        colis = to_entity(payload)
         try:
             created = self.repo.create(colis)
             self.historique_repo.create(
-                HistoriqueLivraison(
+                to_historique_entity(
                     colis_id=created.id,
                     statut_colis=created.statut.value,
                     commentaire="Colis créé",
@@ -129,7 +127,7 @@ class ColisService:
             return created
         except IntegrityError as exc:
             self.db.rollback()
-            pgcode = _get_pgcode(exc)
+            pgcode = get_pgcode(exc)
             if pgcode == "23503":
                 raise EntityNotFoundError(
                     "Une ressource référencée (client, destinataire, zone ou livreur) est introuvable"
@@ -171,7 +169,7 @@ class ColisService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            pgcode = _get_pgcode(exc)
+            pgcode = get_pgcode(exc)
             if pgcode == "23503":
                 raise EntityNotFoundError(
                     "Une ressource référencée (client, destinataire, zone ou livreur) est introuvable"
@@ -201,7 +199,7 @@ class ColisService:
         try:
             updated = self.repo.update(colis, {"statut": payload.statut})
             self.historique_repo.create(
-                HistoriqueLivraison(
+                to_historique_entity(
                     colis_id=updated.id,
                     statut_colis=payload.statut.value,
                     commentaire=payload.commentaire,
@@ -212,7 +210,7 @@ class ColisService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError("Conflit lors de la mise à jour du statut") from exc
             raise
 
@@ -223,7 +221,7 @@ class ColisService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23503":
+            if get_pgcode(exc) == "23503":
                 raise ConflictError(
                     f"Impossible de supprimer le colis {colis_id} car il est référencé"
                 ) from exc

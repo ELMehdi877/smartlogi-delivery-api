@@ -1,16 +1,6 @@
-import re
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-
-def _normalize_email(value: str) -> str:
-    email = value.lower()
-    if not EMAIL_PATTERN.match(email):
-        raise ValueError("Format d'email invalide")
-    return email
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class LivreurBase(BaseModel):
@@ -20,7 +10,7 @@ class LivreurBase(BaseModel):
 
     nom: str = Field(..., min_length=1, max_length=100)
     prenom: str = Field(..., min_length=1, max_length=100)
-    email: str = Field(..., min_length=3, max_length=255)
+    email: EmailStr = Field(..., max_length=255)
     telephone: str = Field(..., min_length=1, max_length=30)
     adresse: str = Field(..., min_length=1, max_length=255)
     vehicule: str = Field(..., min_length=1, max_length=100)
@@ -33,7 +23,7 @@ class LivreurCreate(LivreurBase):
     @field_validator("email")
     @classmethod
     def validate_email(cls, value: str) -> str:
-        return _normalize_email(value)
+        return value.lower()
 
 
 class LivreurUpdate(BaseModel):
@@ -43,7 +33,7 @@ class LivreurUpdate(BaseModel):
 
     nom: str | None = Field(default=None, min_length=1, max_length=100)
     prenom: str | None = Field(default=None, min_length=1, max_length=100)
-    email: str | None = Field(default=None, min_length=3, max_length=255)
+    email: EmailStr | None = Field(default=None, max_length=255)
     telephone: str | None = Field(default=None, min_length=1, max_length=30)
     adresse: str | None = Field(default=None, min_length=1, max_length=255)
     vehicule: str | None = Field(default=None, min_length=1, max_length=100)
@@ -54,7 +44,7 @@ class LivreurUpdate(BaseModel):
     def validate_email(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        return _normalize_email(value)
+        return value.lower()
 
 
 class LivreurRead(LivreurBase):

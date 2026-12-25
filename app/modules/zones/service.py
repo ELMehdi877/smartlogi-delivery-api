@@ -1,19 +1,17 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.database import get_pgcode
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
     EntityNotFoundError,
 )
 from app.core.pagination import PageParams, SortOrder
+from app.modules.zones.mapper import to_entity
 from app.modules.zones.models import Zone
 from app.modules.zones.repository import ZoneRepository
 from app.modules.zones.schemas import ZoneCreate, ZoneUpdate
-
-
-def _get_pgcode(exc: IntegrityError) -> str | None:
-    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)
 
 
 class ZoneService:
@@ -47,7 +45,7 @@ class ZoneService:
         if self.repo.get_by_nom(payload.nom) is not None:
             raise ConflictError(f"Une zone nommée '{payload.nom}' existe déjà")
 
-        zone = Zone(nom=payload.nom, code_postal=payload.code_postal)
+        zone = to_entity(payload)
         try:
             created = self.repo.create(zone)
             self.db.commit()
@@ -55,7 +53,7 @@ class ZoneService:
             return created
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Une zone nommée '{payload.nom}' existe déjà"
                 ) from exc
@@ -86,7 +84,7 @@ class ZoneService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Une zone nommée '{data.get('nom', zone.nom)}' existe déjà"
                 ) from exc
@@ -99,7 +97,7 @@ class ZoneService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23503":
+            if get_pgcode(exc) == "23503":
                 raise ConflictError(
                     f"Impossible de supprimer la zone {zone_id} car elle est référencée par des colis"
                 ) from exc

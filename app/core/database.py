@@ -1,6 +1,7 @@
 from collections.abc import Generator
 
 from sqlalchemy import MetaData, create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -39,3 +40,8 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def get_pgcode(exc: IntegrityError) -> str | None:
+    """Retourne le code d'erreur PostgreSQL (compatible psycopg2 et psycopg v3)."""
+    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)

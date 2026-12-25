@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.historique.mapper import to_read, to_read_list
 from app.modules.historique.schemas import HistoriqueRead
 from app.modules.historique.service import HistoriqueService
 
@@ -39,7 +40,7 @@ def list_historiques(
         statut_colis=statut_colis,
     )
     return PagedResponse[HistoriqueRead].create(
-        items=[HistoriqueRead.model_validate(entry) for entry in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -55,4 +56,4 @@ def get_historique(
     service: HistoriqueService = Depends(get_historique_service),
 ) -> HistoriqueRead:
     entry = service.get_historique(historique_id)
-    return HistoriqueRead.model_validate(entry)
+    return to_read(entry)
