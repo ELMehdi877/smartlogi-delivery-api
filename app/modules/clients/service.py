@@ -1,19 +1,17 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.database import get_pgcode
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
     EntityNotFoundError,
 )
 from app.core.pagination import PageParams, SortOrder
+from app.modules.clients.mapper import to_entity
 from app.modules.clients.models import ClientExpediteur
 from app.modules.clients.repository import ClientRepository
 from app.modules.clients.schemas import ClientCreate, ClientUpdate
-
-
-def _get_pgcode(exc: IntegrityError) -> str | None:
-    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)
 
 
 class ClientService:
@@ -49,7 +47,7 @@ class ClientService:
         if self.repo.get_by_email(payload.email) is not None:
             raise ConflictError(f"Un client avec l'email '{payload.email}' existe déjà")
 
-        client = ClientExpediteur(**payload.model_dump())
+        client = to_entity(payload)
         try:
             created = self.repo.create(client)
             self.db.commit()
@@ -57,7 +55,7 @@ class ClientService:
             return created
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Un client avec l'email '{payload.email}' existe déjà"
                 ) from exc
@@ -94,7 +92,7 @@ class ClientService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Un client avec l'email '{data.get('email', client.email)}' existe déjà"
                 ) from exc
@@ -107,7 +105,7 @@ class ClientService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23503":
+            if get_pgcode(exc) == "23503":
                 raise ConflictError(
                     f"Impossible de supprimer le client {client_id} car il est référencé par d'autres enregistrements"
                 ) from exc

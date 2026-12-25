@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.zones.mapper import to_read, to_read_list
 from app.modules.zones.schemas import ZoneCreate, ZoneRead, ZoneUpdate
 from app.modules.zones.service import ZoneService
 
@@ -24,7 +25,7 @@ def list_zones(
 ) -> PagedResponse[ZoneRead]:
     items, total = service.list_zones(params)
     return PagedResponse[ZoneRead].create(
-        items=[ZoneRead.model_validate(zone) for zone in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -40,7 +41,7 @@ def get_zone(
     service: ZoneService = Depends(get_zone_service),
 ) -> ZoneRead:
     zone = service.get_zone(zone_id)
-    return ZoneRead.model_validate(zone)
+    return to_read(zone)
 
 
 @router.post(
@@ -54,7 +55,7 @@ def create_zone(
     service: ZoneService = Depends(get_zone_service),
 ) -> ZoneRead:
     zone = service.create_zone(payload)
-    return ZoneRead.model_validate(zone)
+    return to_read(zone)
 
 
 @router.patch(
@@ -68,7 +69,7 @@ def update_zone(
     service: ZoneService = Depends(get_zone_service),
 ) -> ZoneRead:
     zone = service.update_zone(zone_id, payload)
-    return ZoneRead.model_validate(zone)
+    return to_read(zone)
 
 
 @router.delete(

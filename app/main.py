@@ -7,12 +7,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
-from app.modules.clients.models import ClientExpediteur  # noqa: F401
-from app.modules.colis.models import Colis  # noqa: F401
-from app.modules.destinataires.models import Destinataire  # noqa: F401
-from app.modules.historique.models import HistoriqueLivraison  # noqa: F401
-from app.modules.livreurs.models import Livreur  # noqa: F401
-from app.modules.zones.models import Zone  # noqa: F401
+from app.core import models  # noqa: F401
 from app.modules.zones.router import router as zones_router
 from app.modules.livreurs.router import router as livreurs_router
 from app.modules.clients.router import router as clients_router

@@ -1,20 +1,18 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.database import get_pgcode
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
     EntityNotFoundError,
 )
 from app.core.pagination import PageParams, SortOrder
+from app.modules.livreurs.mapper import to_entity
 from app.modules.livreurs.models import Livreur
 from app.modules.livreurs.repository import LivreurRepository
 from app.modules.livreurs.schemas import LivreurCreate, LivreurUpdate
 from app.modules.zones.repository import ZoneRepository
-
-
-def _get_pgcode(exc: IntegrityError) -> str | None:
-    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)
 
 
 class LivreurService:
@@ -63,7 +61,7 @@ class LivreurService:
         if payload.zone_id is not None:
             self._ensure_zone_exists(payload.zone_id)
 
-        livreur = Livreur(**payload.model_dump())
+        livreur = to_entity(payload)
         try:
             created = self.repo.create(livreur)
             self.db.commit()
@@ -71,7 +69,7 @@ class LivreurService:
             return created
         except IntegrityError as exc:
             self.db.rollback()
-            pgcode = _get_pgcode(exc)
+            pgcode = get_pgcode(exc)
             if pgcode == "23505":
                 raise ConflictError(
                     f"Un livreur avec l'email '{payload.email}' existe déjà"
@@ -116,7 +114,7 @@ class LivreurService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            pgcode = _get_pgcode(exc)
+            pgcode = get_pgcode(exc)
             if pgcode == "23505":
                 raise ConflictError(
                     f"Un livreur avec l'email '{data.get('email', livreur.email)}' existe déjà"
@@ -134,7 +132,7 @@ class LivreurService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23503":
+            if get_pgcode(exc) == "23503":
                 raise ConflictError(
                     f"Impossible de supprimer le livreur {livreur_id} car il est référencé par d'autres enregistrements"
                 ) from exc

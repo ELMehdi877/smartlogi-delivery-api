@@ -1,19 +1,17 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.database import get_pgcode
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
     EntityNotFoundError,
 )
 from app.core.pagination import PageParams, SortOrder
+from app.modules.destinataires.mapper import to_entity
 from app.modules.destinataires.models import Destinataire
 from app.modules.destinataires.repository import DestinataireRepository
 from app.modules.destinataires.schemas import DestinataireCreate, DestinataireUpdate
-
-
-def _get_pgcode(exc: IntegrityError) -> str | None:
-    return getattr(exc.orig, "pgcode", None) or getattr(exc.orig, "sqlstate", None)
 
 
 class DestinataireService:
@@ -53,7 +51,7 @@ class DestinataireService:
                 f"Un destinataire avec l'email '{payload.email}' existe déjà"
             )
 
-        destinataire = Destinataire(**payload.model_dump())
+        destinataire = to_entity(payload)
         try:
             created = self.repo.create(destinataire)
             self.db.commit()
@@ -61,7 +59,7 @@ class DestinataireService:
             return created
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Un destinataire avec l'email '{payload.email}' existe déjà"
                 ) from exc
@@ -100,7 +98,7 @@ class DestinataireService:
             return updated
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23505":
+            if get_pgcode(exc) == "23505":
                 raise ConflictError(
                     f"Un destinataire avec l'email '{data.get('email', destinataire.email)}' existe déjà"
                 ) from exc
@@ -113,7 +111,7 @@ class DestinataireService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            if _get_pgcode(exc) == "23503":
+            if get_pgcode(exc) == "23503":
                 raise ConflictError(
                     f"Impossible de supprimer le destinataire {destinataire_id} car il est référencé par d'autres enregistrements"
                 ) from exc

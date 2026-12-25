@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.clients.mapper import to_read, to_read_list
 from app.modules.clients.schemas import ClientCreate, ClientRead, ClientUpdate
 from app.modules.clients.service import ClientService
 
@@ -24,7 +25,7 @@ def list_clients(
 ) -> PagedResponse[ClientRead]:
     items, total = service.list_clients(params)
     return PagedResponse[ClientRead].create(
-        items=[ClientRead.model_validate(client) for client in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -40,7 +41,7 @@ def get_client(
     service: ClientService = Depends(get_client_service),
 ) -> ClientRead:
     client = service.get_client(client_id)
-    return ClientRead.model_validate(client)
+    return to_read(client)
 
 
 @router.post(
@@ -54,7 +55,7 @@ def create_client(
     service: ClientService = Depends(get_client_service),
 ) -> ClientRead:
     client = service.create_client(payload)
-    return ClientRead.model_validate(client)
+    return to_read(client)
 
 
 @router.patch(
@@ -68,7 +69,7 @@ def update_client(
     service: ClientService = Depends(get_client_service),
 ) -> ClientRead:
     client = service.update_client(client_id, payload)
-    return ClientRead.model_validate(client)
+    return to_read(client)
 
 
 @router.delete(

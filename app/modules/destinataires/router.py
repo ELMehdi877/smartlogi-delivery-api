@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.destinataires.mapper import to_read, to_read_list
 from app.modules.destinataires.schemas import (
     DestinataireCreate,
     DestinataireRead,
@@ -28,7 +29,7 @@ def list_destinataires(
 ) -> PagedResponse[DestinataireRead]:
     items, total = service.list_destinataires(params)
     return PagedResponse[DestinataireRead].create(
-        items=[DestinataireRead.model_validate(dest) for dest in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -44,7 +45,7 @@ def get_destinataire(
     service: DestinataireService = Depends(get_destinataire_service),
 ) -> DestinataireRead:
     destinataire = service.get_destinataire(destinataire_id)
-    return DestinataireRead.model_validate(destinataire)
+    return to_read(destinataire)
 
 
 @router.post(
@@ -58,7 +59,7 @@ def create_destinataire(
     service: DestinataireService = Depends(get_destinataire_service),
 ) -> DestinataireRead:
     destinataire = service.create_destinataire(payload)
-    return DestinataireRead.model_validate(destinataire)
+    return to_read(destinataire)
 
 
 @router.patch(
@@ -72,7 +73,7 @@ def update_destinataire(
     service: DestinataireService = Depends(get_destinataire_service),
 ) -> DestinataireRead:
     destinataire = service.update_destinataire(destinataire_id, payload)
-    return DestinataireRead.model_validate(destinataire)
+    return to_read(destinataire)
 
 
 @router.delete(

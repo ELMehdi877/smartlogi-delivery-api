@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.colis.mapper import to_read, to_read_list
 from app.modules.colis.models import StatutColis
 from app.modules.colis.schemas import (
     ColisCreate,
@@ -11,6 +12,7 @@ from app.modules.colis.schemas import (
     ColisUpdate,
 )
 from app.modules.colis.service import ColisService
+from app.modules.historique.mapper import to_read_list as to_historique_read_list
 from app.modules.historique.schemas import HistoriqueRead
 from app.modules.historique.service import HistoriqueService
 
@@ -60,7 +62,7 @@ def list_colis(
         destinataire_id=destinataire_id,
     )
     return PagedResponse[ColisRead].create(
-        items=[ColisRead.model_validate(colis) for colis in items],
+        items=to_read_list(items),
         total=total,
         params=params,
     )
@@ -76,7 +78,7 @@ def get_colis(
     service: ColisService = Depends(get_colis_service),
 ) -> ColisRead:
     colis = service.get_colis(colis_id)
-    return ColisRead.model_validate(colis)
+    return to_read(colis)
 
 
 @router.get(
@@ -91,7 +93,7 @@ def list_colis_historique(
 ) -> PagedResponse[HistoriqueRead]:
     items, total = service.list_by_colis(colis_id=colis_id, params=params)
     return PagedResponse[HistoriqueRead].create(
-        items=[HistoriqueRead.model_validate(entry) for entry in items],
+        items=to_historique_read_list(items),
         total=total,
         params=params,
     )
@@ -108,7 +110,7 @@ def create_colis(
     service: ColisService = Depends(get_colis_service),
 ) -> ColisRead:
     colis = service.create_colis(payload)
-    return ColisRead.model_validate(colis)
+    return to_read(colis)
 
 
 @router.patch(
@@ -122,7 +124,7 @@ def update_colis(
     service: ColisService = Depends(get_colis_service),
 ) -> ColisRead:
     colis = service.update_colis(colis_id, payload)
-    return ColisRead.model_validate(colis)
+    return to_read(colis)
 
 
 @router.patch(
@@ -136,7 +138,7 @@ def change_colis_statut(
     service: ColisService = Depends(get_colis_service),
 ) -> ColisRead:
     colis = service.change_statut(colis_id, payload)
-    return ColisRead.model_validate(colis)
+    return to_read(colis)
 
 
 @router.delete(
