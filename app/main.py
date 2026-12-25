@@ -14,6 +14,7 @@ from app.modules.clients.router import router as clients_router
 from app.modules.destinataires.router import router as destinataires_router
 from app.modules.colis.router import router as colis_router
 from app.modules.historique.router import router as historique_router
+from app.modules.chatbot.router import router as chatbot_router
 
 logger = logging.getLogger("app.main")
 
@@ -41,6 +42,7 @@ app.include_router(clients_router, prefix="/api/v1")
 app.include_router(destinataires_router, prefix="/api/v1")
 app.include_router(colis_router, prefix="/api/v1")
 app.include_router(historique_router, prefix="/api/v1")
+app.include_router(chatbot_router, prefix="/api/v1")
 
 @app.get("/health", tags=["Health"])
 def health_check() -> dict[str, str]:
