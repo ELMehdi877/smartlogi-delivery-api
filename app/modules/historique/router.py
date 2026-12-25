@@ -1,0 +1,58 @@
+from fastapi import APIRouter, Depends, Path, Query
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.historique.schemas import HistoriqueRead
+from app.modules.historique.service import HistoriqueService
+
+router = APIRouter(prefix="/historique", tags=["Historique"])
+
+
+def get_historique_service(db: Session = Depends(get_db)) -> HistoriqueService:
+    return HistoriqueService(db)
+
+
+@router.get(
+    "",
+    response_model=PagedResponse[HistoriqueRead],
+    summary="Lister l'historique des livraisons (paginé, triable et filtrable)",
+)
+def list_historiques(
+    colis_id: int | None = Query(
+        default=None,
+        ge=1,
+        description="Filtrer par identifiant de colis",
+    ),
+    statut_colis: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=50,
+        description="Filtrer par statut (insensible à la casse)",
+    ),
+    params: PageParams = Depends(get_page_params),
+    service: HistoriqueService = Depends(get_historique_service),
+) -> PagedResponse[HistoriqueRead]:
+    items, total = service.list_historiques(
+        params=params,
+        colis_id=colis_id,
+        statut_colis=statut_colis,
+    )
+    return PagedResponse[HistoriqueRead].create(
+        items=[HistoriqueRead.model_validate(entry) for entry in items],
+        total=total,
+        params=params,
+    )
+
+
+@router.get(
+    "/{historique_id}",
+    response_model=HistoriqueRead,
+    summary="Récupérer une entrée d'historique par son ID",
+)
+def get_historique(
+    historique_id: int = Path(..., ge=1, description="Identifiant de l'historique"),
+    service: HistoriqueService = Depends(get_historique_service),
+) -> HistoriqueRead:
+    entry = service.get_historique(historique_id)
+    return HistoriqueRead.model_validate(entry)
