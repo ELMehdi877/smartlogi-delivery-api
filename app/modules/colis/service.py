@@ -161,7 +161,8 @@ class ColisService:
             pgcode = get_pgcode(exc)
             if pgcode == "23503":
                 raise EntityNotFoundError(
-                    "Une ressource référencée (client, destinataire, zone ou livreur) est introuvable"
+                    "Une ressource référencée (client, destinataire, "
+                    "zone ou livreur) est introuvable"
                 ) from exc
             if pgcode == "23514":
                 raise BusinessRuleError("Le poids du colis doit être strictement positif") from exc
@@ -203,7 +204,8 @@ class ColisService:
             pgcode = get_pgcode(exc)
             if pgcode == "23503":
                 raise EntityNotFoundError(
-                    "Une ressource référencée (client, destinataire, zone ou livreur) est introuvable"
+                    "Une ressource référencée (client, destinataire, "
+                    "zone ou livreur) est introuvable"
                 ) from exc
             if pgcode == "23514":
                 raise BusinessRuleError("Le poids du colis doit être strictement positif") from exc

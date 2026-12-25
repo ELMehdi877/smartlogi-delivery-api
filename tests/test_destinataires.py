@@ -190,8 +190,20 @@ def test_delete_destinataire_and_not_found(client: TestClient) -> None:
 
 
 def test_list_destinataires_search_by_keyword(client: TestClient) -> None:
-    _create_destinataire(client, nom="Bennani", email="bennani@smartlogi.ma", telephone="0655443322", adresse="Rabat")
-    _create_destinataire(client, nom="Fassi", email="fassi@smartlogi.ma", telephone="0611112222", adresse="Fes")
+    _create_destinataire(
+        client,
+        nom="Bennani",
+        email="bennani@smartlogi.ma",
+        telephone="0655443322",
+        adresse="Rabat",
+    )
+    _create_destinataire(
+        client,
+        nom="Fassi",
+        email="fassi@smartlogi.ma",
+        telephone="0611112222",
+        adresse="Fes",
+    )
 
     assert client.get("/api/v1/destinataires?search=065544").json()["total"] == 1
     assert client.get("/api/v1/destinataires?search=fes").json()["total"] == 1

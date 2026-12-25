@@ -18,6 +18,7 @@ def get_zone_service(db: Session = Depends(get_db)) -> ZoneService:
     "",
     response_model=PagedResponse[ZoneRead],
     summary="Lister les zones (paginé et triable)",
+    responses={400: {"description": "Champ de tri invalide"}},
 )
 def list_zones(
     search: str | None = Query(
@@ -40,6 +41,7 @@ def list_zones(
     "/{zone_id}",
     response_model=ZoneRead,
     summary="Récupérer une zone par son ID",
+    responses={404: {"description": "Zone introuvable"}},
 )
 def get_zone(
     zone_id: int = Path(..., ge=1, description="Identifiant de la zone"),
@@ -54,6 +56,9 @@ def get_zone(
     response_model=ZoneRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer une nouvelle zone",
+    responses={
+        409: {"description": "Une zone portant ce nom existe déjà"},
+    },
 )
 def create_zone(
     payload: ZoneCreate,
@@ -67,6 +72,11 @@ def create_zone(
     "/{zone_id}",
     response_model=ZoneRead,
     summary="Mettre à jour partiellement une zone",
+    responses={
+        400: {"description": "Champ non nullable fourni à null"},
+        404: {"description": "Zone introuvable"},
+        409: {"description": "Une zone portant ce nom existe déjà"},
+    },
 )
 def update_zone(
     payload: ZoneUpdate,
@@ -81,6 +91,10 @@ def update_zone(
     "/{zone_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer une zone",
+    responses={
+        404: {"description": "Zone introuvable"},
+        409: {"description": "Zone référencée par des colis"},
+    },
 )
 def delete_zone(
     zone_id: int = Path(..., ge=1, description="Identifiant de la zone"),

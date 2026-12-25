@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,8 @@ from app.modules.livreurs.models import Livreur
 from app.modules.livreurs.repository import LivreurRepository
 from app.modules.livreurs.schemas import LivreurCreate, LivreurUpdate
 from app.modules.zones.repository import ZoneRepository
+
+logger = logging.getLogger("app.modules.livreurs")
 
 
 class LivreurService:
@@ -68,6 +72,11 @@ class LivreurService:
             created = self.repo.create(livreur)
             self.db.commit()
             self.db.refresh(created)
+            logger.info(
+                "Livreur créé: id=%s zone_id=%s",
+                created.id,
+                created.zone_id,
+            )
             return created
         except IntegrityError as exc:
             self.db.rollback()
@@ -113,6 +122,11 @@ class LivreurService:
             updated = self.repo.update(livreur, data)
             self.db.commit()
             self.db.refresh(updated)
+            logger.info(
+                "Livreur mis à jour: id=%s zone_id=%s",
+                updated.id,
+                updated.zone_id,
+            )
             return updated
         except IntegrityError as exc:
             self.db.rollback()
@@ -132,10 +146,12 @@ class LivreurService:
         try:
             self.repo.delete(livreur)
             self.db.commit()
+            logger.info("Livreur supprimé: id=%s", livreur_id)
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
-                    f"Impossible de supprimer le livreur {livreur_id} car il est référencé par d'autres enregistrements"
+                    f"Impossible de supprimer le livreur {livreur_id} "
+                    "car il est référencé par d'autres enregistrements"
                 ) from exc
             raise

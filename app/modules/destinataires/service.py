@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,8 @@ from app.modules.destinataires.mapper import to_entity
 from app.modules.destinataires.models import Destinataire
 from app.modules.destinataires.repository import DestinataireRepository
 from app.modules.destinataires.schemas import DestinataireCreate, DestinataireUpdate
+
+logger = logging.getLogger("app.modules.destinataires")
 
 
 class DestinataireService:
@@ -61,6 +65,7 @@ class DestinataireService:
             created = self.repo.create(destinataire)
             self.db.commit()
             self.db.refresh(created)
+            logger.info("Destinataire créé: id=%s", created.id)
             return created
         except IntegrityError as exc:
             self.db.rollback()
@@ -100,12 +105,14 @@ class DestinataireService:
             updated = self.repo.update(destinataire, data)
             self.db.commit()
             self.db.refresh(updated)
+            logger.info("Destinataire mis à jour: id=%s", updated.id)
             return updated
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) == "23505":
+                email = data.get("email", destinataire.email)
                 raise ConflictError(
-                    f"Un destinataire avec l'email '{data.get('email', destinataire.email)}' existe déjà"
+                    f"Un destinataire avec l'email '{email}' existe déjà"
                 ) from exc
             raise
 
@@ -114,10 +121,12 @@ class DestinataireService:
         try:
             self.repo.delete(destinataire)
             self.db.commit()
+            logger.info("Destinataire supprimé: id=%s", destinataire_id)
         except IntegrityError as exc:
             self.db.rollback()
             if get_pgcode(exc) in {"23001", "23503"}:
                 raise ConflictError(
-                    f"Impossible de supprimer le destinataire {destinataire_id} car il est référencé par d'autres enregistrements"
+                    f"Impossible de supprimer le destinataire {destinataire_id} "
+                    "car il est référencé par d'autres enregistrements"
                 ) from exc
             raise
