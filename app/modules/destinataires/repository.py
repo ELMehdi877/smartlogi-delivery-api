@@ -1,0 +1,65 @@
+from sqlalchemy import asc, desc, func, select
+from sqlalchemy.orm import Session
+
+from app.modules.destinataires.models import Destinataire
+
+
+class DestinataireRepository:
+    """Accès aux données PostgreSQL pour l'entité Destinataire."""
+
+    SORT_COLUMNS = {
+        "id": Destinataire.id,
+        "nom": Destinataire.nom,
+        "prenom": Destinataire.prenom,
+        "email": Destinataire.email,
+        "created_at": Destinataire.created_at,
+        "updated_at": Destinataire.updated_at,
+    }
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def get_by_id(self, destinataire_id: int) -> Destinataire | None:
+        return self.db.get(Destinataire, destinataire_id)
+
+    def get_by_email(self, email: str) -> Destinataire | None:
+        stmt = select(Destinataire).where(
+            func.lower(Destinataire.email) == email.lower()
+        )
+        return self.db.scalar(stmt)
+
+    def list_paginated(
+        self,
+        offset: int = 0,
+        limit: int = 20,
+        sort_by: str = "id",
+        descending: bool = False,
+    ) -> tuple[list[Destinataire], int]:
+        total = self.db.scalar(select(func.count()).select_from(Destinataire)) or 0
+        column = self.SORT_COLUMNS[sort_by]
+        order_expr = desc(column) if descending else asc(column)
+        stmt = select(Destinataire).order_by(order_expr)
+        if column is not Destinataire.id:
+            stmt = stmt.order_by(asc(Destinataire.id))
+        stmt = stmt.offset(offset).limit(limit)
+        items = list(self.db.scalars(stmt).all())
+        return items, total
+
+    def create(self, destinataire: Destinataire) -> Destinataire:
+        self.db.add(destinataire)
+        self.db.flush()
+        self.db.refresh(destinataire)
+        return destinataire
+
+    def update(
+        self, destinataire: Destinataire, data: dict[str, object]
+    ) -> Destinataire:
+        for field, value in data.items():
+            setattr(destinataire, field, value)
+        self.db.flush()
+        self.db.refresh(destinataire)
+        return destinataire
+
+    def delete(self, destinataire: Destinataire) -> None:
+        self.db.delete(destinataire)
+        self.db.flush()
