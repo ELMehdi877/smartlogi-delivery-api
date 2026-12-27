@@ -7,8 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core import models  # noqa: F401
 from app.core.config import settings
+from app.core.database import SessionLocal, get_db
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
+from app.modules.auth.router import router as auth_router
+from app.modules.auth.service import AuthService
 from app.modules.chatbot.router import router as chatbot_router
 from app.modules.clients.router import router as clients_router
 from app.modules.colis.router import router as colis_router
@@ -20,16 +23,36 @@ from app.modules.zones.router import router as zones_router
 logger = logging.getLogger("app.main")
 
 
+def _bootstrap_initial_admin() -> None:
+    """Crée le premier compte GESTIONNAIRE si configuré dans l'environnement."""
+    if not settings.FIRST_ADMIN_EMAIL or not settings.FIRST_ADMIN_PASSWORD:
+        return
+    try:
+        with SessionLocal() as db:
+            AuthService(db).ensure_initial_admin(
+                settings.FIRST_ADMIN_EMAIL,
+                settings.FIRST_ADMIN_PASSWORD,
+            )
+    except Exception:
+        logger.warning("Bootstrap du gestionnaire initial ignoré (base indisponible)")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Gère le cycle de vie au démarrage et à l'arrêt de l'application."""
     setup_logging()
     logger.info("Démarrage de %s (%s)", settings.APP_NAME, settings.APP_ENV)
+    if get_db not in app.dependency_overrides:
+        _bootstrap_initial_admin()
     yield
     logger.info("Arrêt de %s", settings.APP_NAME)
 
 
 OPENAPI_TAGS = [
+    {
+        "name": "Authentification",
+        "description": "Inscription client, connexion JWT, profil courant et comptes livreurs.",
+    },
     {
         "name": "Zones",
         "description": "Gestion des zones géographiques de livraison.",
@@ -71,7 +94,7 @@ app = FastAPI(
     title=settings.APP_NAME,
     description=(
         "API REST de gestion de livraisons SmartLogi (SDMS) "
-        "avec suivi de colis et assistant IA."
+        "avec authentification JWT, RBAC, suivi de colis et assistant IA."
     ),
     version="1.0.0",
     debug=settings.DEBUG,
@@ -102,6 +125,7 @@ async def add_security_headers(
 
 
 register_exception_handlers(app)
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(zones_router, prefix="/api/v1")
 app.include_router(livreurs_router, prefix="/api/v1")
 app.include_router(clients_router, prefix="/api/v1")
