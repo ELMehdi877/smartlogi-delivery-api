@@ -1,0 +1,36 @@
+# Git
+.git
+.gitignore
+
+# Environnements virtuels Python
+.venv/
+venv/
+env/
+
+# Caches Python, tests et rapports de couverture
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coveragerc
+htmlcov/
+tests/
+pytest.ini
+requirements-dev.txt
+
+# Secrets locaux & documentation
+.env
+.env.local
+docs/
+README.md
+
+# IDE & fichiers temporaires
+.idea/
+.vscode/
+*.bkp
+*.dtmp
+~$*
+.DS_Store
+Thumbs.db
+*.log
