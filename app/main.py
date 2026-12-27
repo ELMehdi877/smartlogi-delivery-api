@@ -1,20 +1,21 @@
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.core import models  # noqa: F401
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
-from app.core import models  # noqa: F401
-from app.modules.zones.router import router as zones_router
-from app.modules.livreurs.router import router as livreurs_router
-from app.modules.clients.router import router as clients_router
-from app.modules.destinataires.router import router as destinataires_router
-from app.modules.colis.router import router as colis_router
-from app.modules.historique.router import router as historique_router
 from app.modules.chatbot.router import router as chatbot_router
+from app.modules.clients.router import router as clients_router
+from app.modules.colis.router import router as colis_router
+from app.modules.destinataires.router import router as destinataires_router
+from app.modules.historique.router import router as historique_router
+from app.modules.livreurs.router import router as livreurs_router
+from app.modules.zones.router import router as zones_router
 
 logger = logging.getLogger("app.main")
 
@@ -77,6 +78,28 @@ app = FastAPI(
     openapi_tags=OPENAPI_TAGS,
     lifespan=lifespan,
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.middleware("http")
+async def add_security_headers(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Ajoute les en-têtes HTTP de durcissement sur toutes les réponses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
 
 register_exception_handlers(app)
 app.include_router(zones_router, prefix="/api/v1")

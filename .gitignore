@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.coverage
 
 # Variables d'environnement (secrets)
 .env
