@@ -1,0 +1,17 @@
+[run]
+source = app
+branch = False
+omit =
+    */__pycache__/*
+
+[report]
+show_missing = True
+skip_empty = True
+exclude_lines =
+    pragma: no cover
+    if TYPE_CHECKING:
+    raise NotImplementedError
+
+[html]
+directory = htmlcov
+title = SmartLogi Delivery API - Rapport de Couverture

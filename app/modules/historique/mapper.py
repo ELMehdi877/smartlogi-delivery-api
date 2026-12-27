@@ -9,7 +9,7 @@ def to_entity(
     statut_colis: str,
     commentaire: str | None = None,
 ) -> HistoriqueLivraison:
-    """Cr?e une entit? HistoriqueLivraison ? partir des donn?es m?tier."""
+    """Crée une entité HistoriqueLivraison à partir des données métier."""
     return HistoriqueLivraison(
         colis_id=colis_id,
         statut_colis=statut_colis,
@@ -18,7 +18,7 @@ def to_entity(
 
 
 def to_read(entry: HistoriqueLivraison) -> HistoriqueRead:
-    """Convertit un mod?le HistoriqueLivraison en sch?ma HistoriqueRead."""
+    """Convertit un modèle HistoriqueLivraison en schéma HistoriqueRead."""
     return HistoriqueRead(
         id=entry.id,
         colis_id=entry.colis_id,
@@ -29,5 +29,5 @@ def to_read(entry: HistoriqueLivraison) -> HistoriqueRead:
 
 
 def to_read_list(entries: Sequence[HistoriqueLivraison]) -> list[HistoriqueRead]:
-    """Convertit une s?quence de HistoriqueLivraison en liste de HistoriqueRead."""
+    """Convertit une séquence de HistoriqueLivraison en liste de HistoriqueRead."""
     return [to_read(entry) for entry in entries]

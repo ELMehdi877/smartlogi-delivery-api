@@ -5,8 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.modules.colis.models import StatutColis
 
 
-class ColisBase(BaseModel):
-    """Champs communs d'un colis."""
+class ColisCommonFields(BaseModel):
+    """Champs métier partagés d'un colis."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -19,14 +19,15 @@ class ColisBase(BaseModel):
         min_length=1,
         max_length=255,
     )
-    client_id: int = Field(..., ge=1)
     destinataire_id: int = Field(..., ge=1)
     zone_id: int = Field(..., ge=1)
     livreur_id: int | None = Field(default=None, ge=1)
 
 
-class ColisCreate(ColisBase):
+class ColisCreate(ColisCommonFields):
     """Schéma d'entrée pour la création d'un colis (statut initial : CREE)."""
+
+    client_id: int | None = Field(default=None, ge=1)
 
 
 class ColisUpdate(BaseModel):
@@ -65,12 +66,13 @@ class ColisStatutUpdate(BaseModel):
         return value
 
 
-class ColisRead(ColisBase):
+class ColisRead(ColisCommonFields):
     """Schéma de sortie représentant un colis."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    client_id: int
     statut: StatutColis
     created_at: datetime
     updated_at: datetime
@@ -106,3 +108,13 @@ class ColisSuiviRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     historique: list[ColisSuiviEtape]
+
+
+class ColisPublicStatutRead(BaseModel):
+    """Vue publique minimale du statut d'un colis (aucune donnée sensible)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    statut: StatutColis
+    updated_at: datetime
+    ville_destination: str

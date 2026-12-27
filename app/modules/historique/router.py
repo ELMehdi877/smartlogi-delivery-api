@@ -3,11 +3,21 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.auth.dependencies import require_roles
+from app.modules.auth.models import RoleUtilisateur
 from app.modules.historique.mapper import to_read, to_read_list
 from app.modules.historique.schemas import HistoriqueRead
 from app.modules.historique.service import HistoriqueService
 
-router = APIRouter(prefix="/historique", tags=["Historique"])
+router = APIRouter(
+    prefix="/historique",
+    tags=["Historique"],
+    dependencies=[Depends(require_roles(RoleUtilisateur.GESTIONNAIRE))],
+    responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Réservé au rôle GESTIONNAIRE"},
+    },
+)
 
 
 def get_historique_service(db: Session = Depends(get_db)) -> HistoriqueService:

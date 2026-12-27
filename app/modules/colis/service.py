@@ -8,8 +8,10 @@ from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
     EntityNotFoundError,
+    ForbiddenError,
 )
 from app.core.pagination import PageParams, SortOrder
+from app.modules.auth.models import RoleUtilisateur, Utilisateur
 from app.modules.clients.repository import ClientRepository
 from app.modules.colis.mapper import to_entity
 from app.modules.colis.models import Colis, StatutColis
@@ -32,7 +34,7 @@ logger = logging.getLogger("app.modules.colis")
 
 
 class ColisService:
-    """Logique métier et gestion transactionnelle pour les colis."""
+    """Logique métier, contrôle de propriété et transactions pour les colis."""
 
     NON_NULLABLE_FIELDS = {
         "description",
@@ -79,17 +81,45 @@ class ColisService:
         if self.livreur_repo.get_by_id(livreur_id) is None:
             raise EntityNotFoundError(f"Livreur avec l'id {livreur_id} introuvable")
 
-    def get_colis(self, colis_id: int) -> Colis:
+    def _check_colis_access(
+        self,
+        colis: Colis,
+        current_user: Utilisateur | None,
+    ) -> None:
+        """Vérifie la propriété (client) ou l'assignation (livreur) sur un colis."""
+        if current_user is None or current_user.role == RoleUtilisateur.GESTIONNAIRE:
+            return
+        if current_user.role == RoleUtilisateur.LIVREUR:
+            if (
+                current_user.livreur_id is None
+                or colis.livreur_id != current_user.livreur_id
+            ):
+                raise ForbiddenError("Accès refusé : ce colis ne vous est pas assigné")
+            return
+        if current_user.role == RoleUtilisateur.CLIENT_EXPEDITEUR:
+            if (
+                current_user.client_id is None
+                or colis.client_id != current_user.client_id
+            ):
+                raise ForbiddenError("Accès refusé : ce colis ne vous appartient pas")
+
+    def get_colis(
+        self,
+        colis_id: int,
+        current_user: Utilisateur | None = None,
+    ) -> Colis:
         colis = self.repo.get_by_id(colis_id)
         if colis is None:
             raise EntityNotFoundError(f"Colis avec l'id {colis_id} introuvable")
+        self._check_colis_access(colis, current_user)
         return colis
 
     def get_suivi(
         self,
         colis_id: int,
+        current_user: Utilisateur | None = None,
     ) -> tuple[Colis, Zone, list[HistoriqueLivraison]]:
-        colis = self.get_colis(colis_id)
+        colis = self.get_colis(colis_id, current_user=current_user)
         zone = self.zone_repo.get_by_id(colis.zone_id)
         if zone is None:
             raise EntityNotFoundError(f"Zone avec l'id {colis.zone_id} introuvable")
@@ -107,7 +137,26 @@ class ColisService:
         client_id: int | None = None,
         destinataire_id: int | None = None,
         search: str | None = None,
+        current_user: Utilisateur | None = None,
     ) -> tuple[list[Colis], int]:
+        if current_user is not None:
+            if current_user.role == RoleUtilisateur.LIVREUR:
+                if current_user.livreur_id is None:
+                    raise ForbiddenError("Aucun profil livreur associé à ce compte")
+                if livreur_id is not None and livreur_id != current_user.livreur_id:
+                    raise ForbiddenError(
+                        "Accès refusé : vous ne pouvez consulter que vos colis assignés"
+                    )
+                livreur_id = current_user.livreur_id
+            elif current_user.role == RoleUtilisateur.CLIENT_EXPEDITEUR:
+                if current_user.client_id is None:
+                    raise ForbiddenError("Aucun profil client associé à ce compte")
+                if client_id is not None and client_id != current_user.client_id:
+                    raise ForbiddenError(
+                        "Accès refusé : vous ne pouvez consulter que vos propres colis"
+                    )
+                client_id = current_user.client_id
+
         sort_by = params.sort_by or "id"
         if sort_by not in self.repo.SORT_COLUMNS:
             allowed = ", ".join(sorted(self.repo.SORT_COLUMNS))
@@ -129,14 +178,35 @@ class ColisService:
             search=search,
         )
 
-    def create_colis(self, payload: ColisCreate) -> Colis:
-        self._ensure_client_exists(payload.client_id)
+    def create_colis(
+        self,
+        payload: ColisCreate,
+        current_user: Utilisateur | None = None,
+    ) -> Colis:
+        resolved_client_id = payload.client_id
+        if current_user is not None and current_user.role == RoleUtilisateur.CLIENT_EXPEDITEUR:
+            if current_user.client_id is None:
+                raise ForbiddenError("Aucun profil client associé à ce compte")
+            if payload.client_id is not None and payload.client_id != current_user.client_id:
+                raise ForbiddenError(
+                    "Accès refusé : vous ne pouvez créer un colis que pour votre compte"
+                )
+            if payload.livreur_id is not None:
+                raise ForbiddenError(
+                    "Accès refusé : seul un gestionnaire peut assigner un livreur"
+                )
+            resolved_client_id = current_user.client_id
+
+        if resolved_client_id is None:
+            raise BusinessRuleError("Le champ client_id est obligatoire")
+
+        self._ensure_client_exists(resolved_client_id)
         self._ensure_destinataire_exists(payload.destinataire_id)
         self._ensure_zone_exists(payload.zone_id)
         if payload.livreur_id is not None:
             self._ensure_livreur_exists(payload.livreur_id)
 
-        colis = to_entity(payload)
+        colis = to_entity(payload, client_id=resolved_client_id)
         try:
             created = self.repo.create(colis)
             self.historique_repo.create(
@@ -165,7 +235,9 @@ class ColisService:
                     "zone ou livreur) est introuvable"
                 ) from exc
             if pgcode == "23514":
-                raise BusinessRuleError("Le poids du colis doit être strictement positif") from exc
+                raise BusinessRuleError(
+                    "Le poids du colis doit être strictement positif"
+                ) from exc
             raise
 
     def update_colis(self, colis_id: int, payload: ColisUpdate) -> Colis:
@@ -208,11 +280,18 @@ class ColisService:
                     "zone ou livreur) est introuvable"
                 ) from exc
             if pgcode == "23514":
-                raise BusinessRuleError("Le poids du colis doit être strictement positif") from exc
+                raise BusinessRuleError(
+                    "Le poids du colis doit être strictement positif"
+                ) from exc
             raise
 
-    def change_statut(self, colis_id: int, payload: ColisStatutUpdate) -> Colis:
-        colis = self.get_colis(colis_id)
+    def change_statut(
+        self,
+        colis_id: int,
+        payload: ColisStatutUpdate,
+        current_user: Utilisateur | None = None,
+    ) -> Colis:
+        colis = self.get_colis(colis_id, current_user=current_user)
         if payload.statut == colis.statut:
             raise BusinessRuleError(
                 f"Le colis {colis_id} est déjà au statut '{colis.statut.value}'"

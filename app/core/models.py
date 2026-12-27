@@ -1,5 +1,6 @@
-"""Registre central des mod?les SQLAlchemy (mappers et metadata)."""
+"""Registre central des modèles SQLAlchemy (mappers et metadata)."""
 
+from app.modules.auth.models import RoleUtilisateur, Utilisateur
 from app.modules.clients.models import ClientExpediteur
 from app.modules.colis.models import Colis
 from app.modules.destinataires.models import Destinataire
@@ -13,5 +14,7 @@ __all__ = [
     "Destinataire",
     "HistoriqueLivraison",
     "Livreur",
+    "RoleUtilisateur",
+    "Utilisateur",
     "Zone",
 ]

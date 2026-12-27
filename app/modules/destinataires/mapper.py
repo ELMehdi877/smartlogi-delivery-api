@@ -5,7 +5,7 @@ from app.modules.destinataires.schemas import DestinataireCreate, DestinataireRe
 
 
 def to_entity(payload: DestinataireCreate) -> Destinataire:
-    """Convertit un sch?ma DestinataireCreate en mod?le Destinataire."""
+    """Convertit un schéma DestinataireCreate en modèle Destinataire."""
     return Destinataire(
         nom=payload.nom,
         prenom=payload.prenom,
@@ -16,7 +16,7 @@ def to_entity(payload: DestinataireCreate) -> Destinataire:
 
 
 def to_read(destinataire: Destinataire) -> DestinataireRead:
-    """Convertit un mod?le Destinataire en sch?ma DestinataireRead."""
+    """Convertit un modèle Destinataire en schéma DestinataireRead."""
     return DestinataireRead(
         id=destinataire.id,
         nom=destinataire.nom,
@@ -30,5 +30,5 @@ def to_read(destinataire: Destinataire) -> DestinataireRead:
 
 
 def to_read_list(destinataires: Sequence[Destinataire]) -> list[DestinataireRead]:
-    """Convertit une s?quence de Destinataire en liste de DestinataireRead."""
+    """Convertit une séquence de Destinataire en liste de DestinataireRead."""
     return [to_read(destinataire) for destinataire in destinataires]

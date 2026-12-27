@@ -3,11 +3,21 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.auth.dependencies import require_roles
+from app.modules.auth.models import RoleUtilisateur
 from app.modules.livreurs.mapper import to_read, to_read_list
 from app.modules.livreurs.schemas import LivreurCreate, LivreurRead, LivreurUpdate
 from app.modules.livreurs.service import LivreurService
 
-router = APIRouter(prefix="/livreurs", tags=["Livreurs"])
+router = APIRouter(
+    prefix="/livreurs",
+    tags=["Livreurs"],
+    dependencies=[Depends(require_roles(RoleUtilisateur.GESTIONNAIRE))],
+    responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Réservé au rôle GESTIONNAIRE"},
+    },
+)
 
 
 def get_livreur_service(db: Session = Depends(get_db)) -> LivreurService:

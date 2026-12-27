@@ -5,7 +5,7 @@ from app.modules.clients.schemas import ClientCreate, ClientRead
 
 
 def to_entity(payload: ClientCreate) -> ClientExpediteur:
-    """Convertit un sch?ma ClientCreate en mod?le ClientExpediteur."""
+    """Convertit un schéma ClientCreate en modèle ClientExpediteur."""
     return ClientExpediteur(
         nom=payload.nom,
         prenom=payload.prenom,
@@ -16,7 +16,7 @@ def to_entity(payload: ClientCreate) -> ClientExpediteur:
 
 
 def to_read(client: ClientExpediteur) -> ClientRead:
-    """Convertit un mod?le ClientExpediteur en sch?ma ClientRead."""
+    """Convertit un modèle ClientExpediteur en schéma ClientRead."""
     return ClientRead(
         id=client.id,
         nom=client.nom,
@@ -30,5 +30,5 @@ def to_read(client: ClientExpediteur) -> ClientRead:
 
 
 def to_read_list(clients: Sequence[ClientExpediteur]) -> list[ClientRead]:
-    """Convertit une s?quence de ClientExpediteur en liste de ClientRead."""
+    """Convertit une séquence de ClientExpediteur en liste de ClientRead."""
     return [to_read(client) for client in clients]

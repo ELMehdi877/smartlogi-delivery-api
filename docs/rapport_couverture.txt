@@ -1,0 +1,96 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.15, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\safiy\Desktop\2eme annee Youcode\Brief\smartlogi-delivery-api
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 129 items
+
+tests\integration\test_auth_and_rbac.py ...............                  [ 11%]
+tests\integration\test_chatbot.py ........                               [ 17%]
+tests\integration\test_clients.py ...........                            [ 26%]
+tests\integration\test_colis.py .....................                    [ 42%]
+tests\integration\test_destinataires.py ...........                      [ 51%]
+tests\integration\test_historique.py .....                               [ 55%]
+tests\integration\test_isolation_and_public_lifecycle.py ..              [ 56%]
+tests\integration\test_livreurs.py ..............                        [ 67%]
+tests\integration\test_zones.py ...........                              [ 75%]
+tests\unit\test_auth_service.py ......                                   [ 80%]
+tests\unit\test_colis_service.py ......                                  [ 85%]
+tests\unit\test_mappers.py .....                                         [ 89%]
+tests\unit\test_other_services.py .....                                  [ 93%]
+tests\unit\test_security.py .........                                    [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\safiy\Desktop\2eme annee Youcode\Brief\smartlogi-delivery-api\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.13.15-final-0 _______________
+
+Name                                      Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------------
+app\core\config.py                           26      0   100%
+app\core\database.py                         17      4    76%   38-42
+app\core\exceptions.py                       52      3    94%   154, 178-179
+app\core\logging.py                          15      0   100%
+app\core\mixins.py                           13      0   100%
+app\core\models.py                            8      0   100%
+app\core\pagination.py                       29      0   100%
+app\core\security.py                         33      0   100%
+app\main.py                                  60      8    87%   29-38, 47
+app\modules\auth\dependencies.py             27      1    96%   41
+app\modules\auth\mapper.py                   12      0   100%
+app\modules\auth\models.py                   23      0   100%
+app\modules\auth\repository.py               19      0   100%
+app\modules\auth\router.py                   21      0   100%
+app\modules\auth\schemas.py                  64      1    98%   11
+app\modules\auth\service.py                  91      5    95%   83, 129, 178-180
+app\modules\chatbot\router.py                11      1    91%   12
+app\modules\chatbot\schemas.py               11      0   100%
+app\modules\chatbot\service.py               76      4    95%   89, 167-169
+app\modules\clients\mapper.py                 9      0   100%
+app\modules\clients\models.py                 8      0   100%
+app\modules\clients\repository.py            44      0   100%
+app\modules\clients\router.py                31      0   100%
+app\modules\clients\schemas.py               32      0   100%
+app\modules\clients\service.py               76     11    86%   66-72, 104-110, 125
+app\modules\colis\mapper.py                  18      0   100%
+app\modules\colis\models.py                  32      0   100%
+app\modules\colis\repository.py              56      0   100%
+app\modules\colis\router.py                  59      0   100%
+app\modules\colis\schemas.py                 66      0   100%
+app\modules\colis\service.py                201     24    88%   125, 145, 153, 189, 241, 274-286, 330-334, 372-378, 392
+app\modules\destinataires\mapper.py           9      0   100%
+app\modules\destinataires\models.py           8      0   100%
+app\modules\destinataires\repository.py      44      0   100%
+app\modules\destinataires\router.py          32      0   100%
+app\modules\destinataires\schemas.py         32      1    97%   42
+app\modules\destinataires\service.py         77     12    84%   70-76, 110-117, 132
+app\modules\historique\mapper.py              9      0   100%
+app\modules\historique\models.py             14      0   100%
+app\modules\historique\repository.py         37      0   100%
+app\modules\historique\router.py             20      0   100%
+app\modules\historique\schemas.py             9      0   100%
+app\modules\historique\service.py            33      0   100%
+app\modules\livreurs\mapper.py                9      0   100%
+app\modules\livreurs\models.py               12      0   100%
+app\modules\livreurs\repository.py           47      0   100%
+app\modules\livreurs\router.py               31      0   100%
+app\modules\livreurs\schemas.py              36      1    97%   46
+app\modules\livreurs\service.py              91      7    92%   88-92, 138-142, 157
+app\modules\zones\mapper.py                   9      0   100%
+app\modules\zones\models.py                  13      0   100%
+app\modules\zones\repository.py              44      0   100%
+app\modules\zones\router.py                  32      0   100%
+app\modules\zones\schemas.py                 16      0   100%
+app\modules\zones\service.py                 75     11    85%   64-70, 96-102, 117
+-----------------------------------------------------------------------
+TOTAL                                      1979     94    95%
+
+11 empty files skipped.
+Coverage HTML written to dir htmlcov
+Required test coverage of 80% reached. Total coverage: 95.25%
+======================= 129 passed, 1 warning in 16.36s =======================
