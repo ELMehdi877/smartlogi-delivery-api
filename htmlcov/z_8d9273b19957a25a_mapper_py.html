@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_8d9273b19957a25a_models_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.1">coverage.py v7.18.1</a>,
-            created at 2026-12-27 15:37 +0000
+            created at 2026-12-27 17:50 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -87,7 +87,7 @@
     <p class="pln"><span class="n"><a id="t5" href="#t5">5</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">def</span> <span class="nam">to_entity</span><span class="op">(</span><span class="nam">payload</span><span class="op">:</span> <span class="nam">ZoneCreate</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Zone</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un sch?ma ZoneCreate en mod?le Zone.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un sch&#233;ma ZoneCreate en mod&#232;le Zone.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t">    <span class="key">return</span> <span class="nam">Zone</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">        <span class="nam">nom</span><span class="op">=</span><span class="nam">payload</span><span class="op">.</span><span class="nam">nom</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">        <span class="nam">code_postal</span><span class="op">=</span><span class="nam">payload</span><span class="op">.</span><span class="nam">code_postal</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -95,7 +95,7 @@
     <p class="pln"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t14" href="#t14">14</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t15" href="#t15">15</a></span><span class="t"><span class="key">def</span> <span class="nam">to_read</span><span class="op">(</span><span class="nam">zone</span><span class="op">:</span> <span class="nam">Zone</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">ZoneRead</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un mod?le Zone en sch?ma ZoneRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un mod&#232;le Zone en sch&#233;ma ZoneRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t17" href="#t17">17</a></span><span class="t">    <span class="key">return</span> <span class="nam">ZoneRead</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t18" href="#t18">18</a></span><span class="t">        <span class="nam">id</span><span class="op">=</span><span class="nam">zone</span><span class="op">.</span><span class="nam">id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t19" href="#t19">19</a></span><span class="t">        <span class="nam">nom</span><span class="op">=</span><span class="nam">zone</span><span class="op">.</span><span class="nam">nom</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -106,7 +106,7 @@
     <p class="pln"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t25" href="#t25">25</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t26" href="#t26">26</a></span><span class="t"><span class="key">def</span> <span class="nam">to_read_list</span><span class="op">(</span><span class="nam">zones</span><span class="op">:</span> <span class="nam">Sequence</span><span class="op">[</span><span class="nam">Zone</span><span class="op">]</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">list</span><span class="op">[</span><span class="nam">ZoneRead</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit une s?quence de Zone en liste de ZoneRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit une s&#233;quence de Zone en liste de ZoneRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t28" href="#t28">28</a></span><span class="t">    <span class="key">return</span> <span class="op">[</span><span class="nam">to_read</span><span class="op">(</span><span class="nam">zone</span><span class="op">)</span> <span class="key">for</span> <span class="nam">zone</span> <span class="key">in</span> <span class="nam">zones</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
@@ -117,7 +117,7 @@
             <a class="nav" href="z_8d9273b19957a25a_models_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.1">coverage.py v7.18.1</a>,
-            created at 2026-12-27 15:37 +0000
+            created at 2026-12-27 17:50 +0000
         </p>
     </div>
 </footer>

@@ -93,4 +93,4 @@ TOTAL                                      1979     94    95%
 11 empty files skipped.
 Coverage HTML written to dir htmlcov
 Required test coverage of 80% reached. Total coverage: 95.25%
-======================= 129 passed, 1 warning in 55.19s =======================
+======================= 129 passed, 1 warning in 16.36s =======================

@@ -5,7 +5,7 @@ from app.modules.zones.schemas import ZoneCreate, ZoneRead
 
 
 def to_entity(payload: ZoneCreate) -> Zone:
-    """Convertit un sch?ma ZoneCreate en mod?le Zone."""
+    """Convertit un schéma ZoneCreate en modèle Zone."""
     return Zone(
         nom=payload.nom,
         code_postal=payload.code_postal,
@@ -13,7 +13,7 @@ def to_entity(payload: ZoneCreate) -> Zone:
 
 
 def to_read(zone: Zone) -> ZoneRead:
-    """Convertit un mod?le Zone en sch?ma ZoneRead."""
+    """Convertit un modèle Zone en schéma ZoneRead."""
     return ZoneRead(
         id=zone.id,
         nom=zone.nom,
@@ -24,5 +24,5 @@ def to_read(zone: Zone) -> ZoneRead:
 
 
 def to_read_list(zones: Sequence[Zone]) -> list[ZoneRead]:
-    """Convertit une s?quence de Zone en liste de ZoneRead."""
+    """Convertit une séquence de Zone en liste de ZoneRead."""
     return [to_read(zone) for zone in zones]

@@ -1,15 +1,14 @@
 # SmartLogi Delivery API (SDMS)
 
-API REST de gestion de livraisons construite avec **FastAPI**, **SQLAlchemy 2** et **PostgreSQL**, intégrant le suivi de colis et un assistant IA connecté à un modèle de langage local compatible OpenAI (`/v1/chat/completions`).
+API REST sécurisée de gestion de livraisons construite avec **FastAPI**, **SQLAlchemy 2** et **PostgreSQL 18**, intégrant l'authentification **JWT / Argon2id**, le contrôle d'accès par rôles (**RBAC**) et propriété (*ownership*), un suivi public sans compte pour les destinataires, un assistant IA connecté à un LLM local compatible OpenAI (`/v1/chat/completions`), une suite de **129 tests automatisés** (**95,25 %** de couverture) et un déploiement complet **Docker Compose**.
 
 ## Architecture
 
-Le projet suit une architecture en **monolithe modulaire** (`Router -> Service -> Repository`) avec séparation explicite des schémas Pydantic, modèles SQLAlchemy et mappers :
-
-- `app/core/` : configuration (`.env`), session PostgreSQL, exceptions métier centralisées, logging, mixins, pagination et agrégation des modèles pour Alembic.
-- `app/modules/` : 7 modules métier (`zones`, `livreurs`, `clients`, `destinataires`, `colis`, `historique`, `chatbot`).
-- `docs/diagramme_de_classes.drawio` : diagramme de classes du domaine.
-- `tests/` : suite d'intégration `pytest` (81 tests couvrant les 7 modules, avec appels HTTP mockés pour le chatbot via `httpx.MockTransport`).
+Le projet suit une architecture en **monolithe modulaire** (`Router -> Service -> Repository`) avec séparation stricte :
+- **Aucune requête SQLAlchemy** dans les routers ou services.
+- **Aucun `commit` / `rollback`** dans les repositories (transactions gérées dans la couche Service).
+- **Aucun `HTTPException`** dans les routers (exceptions métier centralisées dans `app/core/exceptions.py`).
+- **Sécurité à deux niveaux** : contrôle du rôle RBAC au niveau du **Router** (`Depends(require_roles(...))`) et contrôle de propriété / isolation des données au niveau du **Service**.
 
 ### Arborescence principale
 
@@ -17,29 +16,39 @@ Le projet suit une architecture en **monolithe modulaire** (`Router -> Service -
 smartlogi-delivery-api/
 ├── alembic/
 │   └── versions/
-│       └── 94cb7345ba69_create_initial_tables.py
+│       ├── 94cb7345ba69_create_initial_tables.py
+│       └── 4a990dec02ad_create_users_table.py
 ├── app/
 │   ├── core/
-│   │   ├── config.py
-│   │   ├── database.py
-│   │   ├── exceptions.py
-│   │   ├── logging.py
-│   │   ├── mixins.py
-│   │   ├── models.py
-│   │   └── pagination.py
+│   │   ├── config.py           # Settings Pydantic (.env)
+│   │   ├── database.py         # Engine, SessionLocal, get_db, naming_convention
+│   │   ├── exceptions.py       # Contrat uniforme d'erreurs (400/401/403/404/409/422/500/502)
+│   │   ├── logging.py          # Configuration homogène des logs métier
+│   │   ├── mixins.py           # TimestampMixin, UserMixin
+│   │   ├── models.py           # Registre central des modèles SQLAlchemy
+│   │   ├── pagination.py       # PageParams, PagedResponse
+│   │   └── security.py         # Hashage Argon2id (pwdlib) & encodage/décodage JWT (PyJWT)
 │   ├── modules/
-│   │   ├── chatbot/        # router, schemas, service (client httpx async)
-│   │   ├── clients/        # CRUD expéditeurs + recherche
-│   │   ├── colis/          # CRUD, assignation, transitions statut, suivi
-│   │   ├── destinataires/  # CRUD destinataires + recherche
-│   │   ├── historique/     # consultation de l'historique des statuts
-│   │   ├── livreurs/       # CRUD livreurs + filtre zone + recherche
-│   │   └── zones/          # CRUD zones + recherche
-│   └── main.py
+│   │   ├── auth/               # Modèle Utilisateur, register/login/me/livreurs, RBAC Depends()
+│   │   ├── chatbot/            # Assistant IA asynchrone (httpx) sans données personnelles
+│   │   ├── clients/            # CRUD clients expéditeurs + recherche
+│   │   ├── colis/              # CRUD, assignation, transitions statut, suivi & suivi public
+│   │   ├── destinataires/      # CRUD destinataires + recherche
+│   │   ├── historique/         # Consultation de l'historique des changements de statut
+│   │   ├── livreurs/           # CRUD livreurs + filtre zone + recherche
+│   │   └── zones/              # CRUD zones géographiques + recherche
+│   └── main.py                 # Lifespan (bootstrap admin), CORS, security headers, routers
 ├── docs/
-│   └── diagramme_de_classes.drawio
+│   ├── diagramme_de_classes.drawio
+│   └── rapport_couverture.txt  # Rapport terminal pytest-cov (livrable)
+├── htmlcov/                    # Rapport HTML interactif pytest-cov (livrable)
 ├── tests/
+│   ├── unit/                   # 31 tests unitaires isolés (repositories simulés, JWT, Argon2, mappers)
+│   └── integration/            # 98 tests d'intégration PostgreSQL (auth, 401/403, isolation, cycle colis)
+├── .coveragerc
+├── .dockerignore
 ├── .env.example
+├── Dockerfile
 ├── alembic.ini
 ├── docker-compose.yml
 ├── pytest.ini
@@ -49,182 +58,162 @@ smartlogi-delivery-api/
 
 ## Stack technique
 
-- **Python** 3.13
-- **FastAPI** `0.168.1` & **Uvicorn** `0.57.0`
-- **SQLAlchemy** `2.1.10` & **psycopg2-binary** `2.9.13`
-- **PostgreSQL** `18` (`postgres:18-alpine` via Docker Compose)
-- **Alembic** `1.20.1`
+- **Python** `3.13`
+- **FastAPI** `0.168.1`, **Starlette** `1.10.0` & **Uvicorn** `0.57.0`
+- **Sécurité** : **PyJWT** `2.15.1` (`HS256`) & **pwdlib[argon2]** `0.4.2` (`argon2-cffi==25.1.0`)
+- **SQLAlchemy** `2.1.10`, **psycopg2-binary** `2.9.13` & **Alembic** `1.20.1`
+- **PostgreSQL** `18` (`postgres:18-alpine`)
 - **Pydantic** `2.14.4`, **pydantic-settings** `2.16.4`, **email-validator** `2.4.0`
-- **httpx** `0.29.0` (appels asynchrones vers le serveur LLM)
-- **pytest** `9.2.0` (`requirements-dev.txt`)
+- **httpx** `0.29.0` (client HTTP asynchrone vers le serveur LLM)
+- **Qualité & tests** : **pytest** `9.2.0`, **pytest-cov** `7.1.0` (`coverage==7.18.1`)
 
-## Installation et lancement
+## Déploiement et lancement
 
-### 1. Environnement Python
+### Option A — Déploiement complet avec Docker Compose (Backend + Base de données)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-```
-
-*(Pour une installation sans `pytest`, utiliser `pip install -r requirements.txt`.)*
-
-### 2. Configuration `.env`
-
-Copier `.env.example` vers `.env` et renseigner les identifiants PostgreSQL :
+1. Créer le fichier `.env` à partir du modèle et personnaliser `POSTGRES_PASSWORD`, `JWT_SECRET_KEY` (>= 32 caractères) et les identifiants du premier gestionnaire :
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Variables principales :
-
-| Variable | Rôle | Exemple / défaut (`.env.example`) |
-| :--- | :--- | :--- |
-| `APP_NAME` | Nom affiché dans OpenAPI et les logs | `SmartLogi Delivery API` |
-| `APP_ENV` | Environnement d'exécution | `development` |
-| `DEBUG` | Mode debug FastAPI | `true` |
-| `POSTGRES_USER` | Utilisateur PostgreSQL (Docker) | `smartlogi` |
-| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL (Docker) | `change_me` |
-| `POSTGRES_DB` | Nom de la base PostgreSQL (Docker) | `smartlogi_db` |
-| `POSTGRES_PORT` | Port interne PostgreSQL | `5432` |
-| `DATABASE_URL` | URL SQLAlchemy (port hôte `5433` exposé par Compose) | `postgresql+psycopg2://smartlogi:change_me@localhost:5433/smartlogi_db` |
-| `CHATBOT_API_URL` | Endpoint compatible OpenAI `/v1/chat/completions` | `http://localhost:11434/v1/chat/completions` |
-| `CHATBOT_API_KEY` | Clé Bearer optionnelle (inutile en local sans auth) | *(vide)* |
-| `CHATBOT_MODEL` | Identifiant du modèle transmis dans le payload | *(à renseigner)* |
-| `CHATBOT_TIMEOUT_SECONDS` | Timeout HTTP (`> 0`, en secondes) | `60` |
-
-### 3. Base de données PostgreSQL et migrations Alembic
-
-`docker-compose.yml` démarre le conteneur `smartlogi-db` (`postgres:18-alpine`) exposé sur `localhost:5433`.
+2. Construire et démarrer l'ensemble de la stack (`smartlogi-db` + `smartlogi-api`) :
 
 ```powershell
-docker compose up -d
-alembic upgrade head
+docker compose up -d --build
 ```
 
-### 4. Démarrer l'API
+Au démarrage, le conteneur `smartlogi-api` (exécuté sous l'utilisateur non-root `appuser`) :
+- attend que `smartlogi-db` soit `healthy` (`pg_isready`),
+- exécute automatiquement `alembic upgrade head`,
+- initialise le premier compte `GESTIONNAIRE` si `FIRST_ADMIN_EMAIL` et `FIRST_ADMIN_PASSWORD` sont renseignés,
+- expose l'API sur `http://localhost:8000` (`/docs`, `/redoc`, `/health`).
+
+### Option B — Développement local Python (`.venv` + PostgreSQL Docker)
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+
+docker compose up -d db
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-- Documentation Swagger UI : `http://127.0.0.1:8000/docs`
-- Documentation ReDoc : `http://127.0.0.1:8000/redoc`
-- Health check : `http://127.0.0.1:8000/health`
+### Variables d'environnement (`.env.example`)
 
-## Assistant IA (Chatbot local)
+| Variable | Rôle | Exemple / défaut |
+| :--- | :--- | :--- |
+| `APP_NAME` | Nom de l'application | `SmartLogi Delivery API` |
+| `APP_ENV` | Environnement d'exécution | `development` |
+| `DEBUG` | Mode debug FastAPI / echo SQL local (`false` forcé en conteneur) | `false` |
+| `API_PORT` | Port hôte exposé pour le conteneur `smartlogi-api` | `8000` |
+| `POSTGRES_USER` | Utilisateur PostgreSQL | `smartlogi` |
+| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL | `change_me` |
+| `POSTGRES_DB` | Base PostgreSQL principale | `smartlogi_db` |
+| `DATABASE_URL` | URL SQLAlchemy locale (port hôte `5433`) | `postgresql+psycopg2://smartlogi:change_me@localhost:5433/smartlogi_db` |
+| `JWT_SECRET_KEY` | Clé secrète de signature JWT (minimum 32 caractères) | `change_me_with_a_32_bytes_minimum_random_secret_key` |
+| `JWT_ALGORITHM` | Algorithme de signature JWT | `HS256` |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Durée de vie de l'access token (minutes) | `30` |
+| `CORS_ORIGINS` | Origines CORS autorisées (séparées par des virgules) | `http://localhost:3000,http://localhost:8000` |
+| `FIRST_ADMIN_EMAIL` | Email du 1er compte `GESTIONNAIRE` créé au démarrage | `admin@smartlogi.ma` |
+| `FIRST_ADMIN_PASSWORD` | Mot de passe initial du 1er `GESTIONNAIRE` (>= 8 car.) | `ChangeMeAdmin123!` |
+| `CHATBOT_API_URL` | Endpoint compatible OpenAI `/v1/chat/completions` | `http://localhost:11434/v1/chat/completions` |
+| `CHATBOT_API_KEY` | Clé Bearer optionnelle pour le service LLM | *(vide)* |
+| `CHATBOT_MODEL` | Nom du modèle envoyé dans la requête LLM | *(ex. `qwen2.5-1.5b-instruct`)* |
+| `CHATBOT_TIMEOUT_SECONDS` | Timeout HTTP du client chatbot (secondes) | `60` |
 
-L'endpoint `POST /api/v1/chatbot/ask` appelle une API compatible OpenAI `POST /v1/chat/completions` en mode non-streaming (`"stream": false`).
+## Sécurité, Authentification JWT & RBAC
 
-- Si `CHATBOT_API_KEY` est renseigné, l'en-tête `Authorization: Bearer <clé>` est ajouté.
-- Si `colis_id` est fourni, le service injecte les informations de suivi (`ColisService.get_suivi`) et l'historique chronologique **sans transmettre de données personnelles** (emails, téléphones, adresses).
-- En environnement local **CPU uniquement** (testé sur `http://127.0.0.1:8001/v1/chat/completions` avec `Qwen/Qwen2.5-1.5B-Instruct`), il est recommandé d'augmenter `CHATBOT_TIMEOUT_SECONDS` (ex. `120` s ou plus selon le CPU et `max_tokens`). Le modèle de base est recommandé à la place de l'adaptateur `qwen2.5-1.5b-ecommerce-qlora` (fine-tuné sur Bitext), qui peut générer des placeholders `{{...}}` sur les réponses avec suivi.
+- **Authentification JWT** :
+  - `POST /api/v1/auth/register` crée de manière transactionnelle le profil `ClientExpediteur` et son compte `Utilisateur` (`role = CLIENT_EXPEDITEUR`).
+  - `POST /api/v1/auth/login` vérifie le mot de passe hashé en **Argon2id** et l'état `actif == true`, puis retourne un *access token* court contenant `sub` (ID utilisateur), `role`, `iat` et `exp`.
+  - `GET /api/v1/auth/me` retourne le profil de l'utilisateur courant.
+  - `POST /api/v1/auth/livreurs` permet à un `GESTIONNAIRE` de créer un profil `Livreur` et son compte `Utilisateur` (`role = LIVREUR`).
+  - Dans Swagger UI (`/docs`), le bouton **Authorize** (`BearerAuth`) permet de renseigner directement le jeton JWT.
+- **Durcissement HTTP** : `CORSMiddleware` restreint aux origines configurées + en-têtes systématiques `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` et `Referrer-Policy: strict-origin-when-cross-origin`.
 
-Exemple de requête :
+### Matrice des permissions (RBAC Router & Ownership Service)
+
+| Ressource / Opération | Public | `CLIENT_EXPEDITEUR` | `LIVREUR` | `GESTIONNAIRE` |
+| :--- | :---: | :---: | :---: | :---: |
+| `GET /health` | Oui | Oui | Oui | Oui |
+| `POST /api/v1/chatbot/ask` | Oui | Oui | Oui | Oui |
+| `GET /api/v1/public/colis/{id}/statut` | Oui *(3 champs non sensibles)* | Oui | Oui | Oui |
+| `POST /api/v1/auth/register`, `POST /auth/login` | Oui | Oui | Oui | Oui |
+| `GET /api/v1/auth/me` | `401` | Son profil | Son profil | Son profil |
+| `POST /api/v1/auth/livreurs` | `401` | `403` | `403` | Oui |
+| `GET /api/v1/zones`, `GET /zones/{id}` | `401` | Lecture | `403` | Complet |
+| `POST/PATCH/DELETE /api/v1/zones*` | `401` | `403` | `403` | Complet |
+| `GET`, `GET /{id}`, `POST /api/v1/destinataires` | `401` | Oui | `403` | Complet |
+| `PATCH/DELETE /api/v1/destinataires/{id}` | `401` | `403` | `403` | Complet |
+| `/api/v1/clients*`, `/api/v1/livreurs*`, `/api/v1/historique*` | `401` | `403` | `403` | Complet |
+| `GET /api/v1/colis` | `401` | **Ses colis uniquement** | **Ses colis assignés** | Tous + tous filtres |
+| `GET /api/v1/colis/{id}` (+ `/suivi`, `/historique`) | `401` | Propriétaire (`403` sinon) | Assigné (`403` sinon) | Tous |
+| `POST /api/v1/colis` | `401` | Pour son propre `client_id` (`403` sinon) | `403` | Tous |
+| `PATCH /api/v1/colis/{id}/statut` | `401` | `403` | Assigné (`403` sinon) | Tous |
+| `PATCH /colis/{id}`, `PATCH /colis/{id}/assigner`, `DELETE /colis/{id}` | `401` | `403` | `403` | Oui |
+
+### Suivi public destinataire (sans compte)
+
+`GET /api/v1/public/colis/{colis_id}/statut` est accessible sans authentification et expose **exclusivement** le statut actuel, la date de dernière mise à jour et la ville de destination :
 
 ```json
 {
-  "message": "Quel est le statut actuel de mon colis et quelle est la prochaine étape ?",
-  "colis_id": 1
+  "statut": "COLLECTE",
+  "updated_at": "2026-12-25T17:31:54.220061Z",
+  "ville_destination": "Rabat"
 }
 ```
 
-## Cycle de vie des colis
+## Cycle de vie des colis & Assistant IA
 
-Les statuts suivent une progression linéaire stricte, chaque transition créant une entrée dans `historique` :
+- **Progression linéaire stricte** : `CREE -> COLLECTE -> EN_STOCK -> EN_TRANSIT -> LIVRE` (chaque transition journalise automatiquement une entrée `HistoriqueLivraison`).
+- **Affectation** : `PATCH /api/v1/colis/{colis_id}/assigner` interdit l'assignation si le colis est déjà `LIVRE` ou si la zone du livreur diffère de celle du colis.
+- **Chatbot IA (`POST /api/v1/chatbot/ask`)** : accessible publiquement, interroge un serveur compatible OpenAI (`stream: false`) en injectant le contexte de suivi **sans aucune donnée personnelle** (ni email, ni téléphone, ni adresse).
 
-```text
-CREE -> COLLECTE -> EN_STOCK -> EN_TRANSIT -> LIVRE
-```
+## Pagination, tri, recherche et format d'erreur
 
-- `PATCH /api/v1/colis/{colis_id}/assigner` vérifie que le colis n'est pas déjà `LIVRE` et que le livreur appartient à la même zone.
-- `GET /api/v1/colis/{colis_id}/suivi` retourne une vue destinataire épurée avec l'historique ordonné.
-
-## Pagination, tri, recherche et erreurs
-
-### Paramètres de pagination (`GET` sur les listes)
-
-- `page` : numéro de page (défaut `1`, `>= 1`)
-- `size` : éléments par page (défaut `20`, entre `1` et `100`)
-- `sort_by` : champ de tri autorisé (erreur `400` si invalide)
-- `order` : `asc` (défaut) ou `desc`
-- `search` : recherche par mot-clé sur les listes `zones`, `clients`, `destinataires`, `livreurs` et `colis`
-
-Structure de réponse paginée :
-
-```json
-{
-  "items": [],
-  "total": 0,
-  "page": 1,
-  "size": 20,
-  "total_pages": 0
-}
-```
-
-### Format uniforme des erreurs
-
-```json
-{
-  "code": "ENTITY_NOT_FOUND",
-  "message": "Colis avec l'id 999 introuvable",
-  "details": null
-}
-```
+- **Pagination & recherche** : `page >= 1`, `size` (`1..100`), `sort_by`, `order=asc|desc` et `search` sur `zones`, `clients`, `destinataires`, `livreurs` et `colis`.
+- **Contrat d'erreur uniforme** : `{"code", "message", "details"}`
 
 | Code HTTP | `code` | Cas typique |
 | :---: | :--- | :--- |
 | `400` | `BUSINESS_RULE_VIOLATION` | Tri invalide, champ non nullable à `null`, transition de statut ou zone incompatible |
+| `401` | `UNAUTHORIZED` | Jeton Bearer absent, expiré, falsifié, identifiants incorrects ou compte désactivé (`WWW-Authenticate: Bearer`) |
+| `403` | `FORBIDDEN` | Rôle RBAC non autorisé ou tentative d'accès au colis d'un autre client/livreur |
 | `404` | `ENTITY_NOT_FOUND` | Ressource ou clé étrangère introuvable |
 | `409` | `CONFLICT` | Doublon (nom de zone, email) ou suppression bloquée par contrainte `RESTRICT` |
-| `422` | `VALIDATION_ERROR` | Payload ou paramètre de requête invalide |
+| `422` | `VALIDATION_ERROR` | Payload JSON ou paramètre de requête invalide |
 | `502` | `EXTERNAL_SERVICE_ERROR` | Chatbot non configuré, timeout, erreur réseau ou réponse LLM invalide |
 | `500` | `INTERNAL_SERVER_ERROR` | Erreur serveur non gérée |
 
-## Endpoints API (18 chemins / 33 opérations)
+## Endpoints API (23 chemins / 38 opérations)
 
-| Tag | Méthode | Chemin | Codes HTTP documentés | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| Health | `GET` | `/health` | `200` | Vérifier l'état de santé de l'API |
-| Zones | `GET` | `/api/v1/zones` | `200, 400, 422` | Lister les zones (`search`, pagination, tri) |
-| Zones | `POST` | `/api/v1/zones` | `201, 409, 422` | Créer une zone |
-| Zones | `GET` | `/api/v1/zones/{zone_id}` | `200, 404, 422` | Récupérer une zone |
-| Zones | `PATCH` | `/api/v1/zones/{zone_id}` | `200, 400, 404, 409, 422` | Mettre à jour partiellement une zone |
-| Zones | `DELETE` | `/api/v1/zones/{zone_id}` | `204, 404, 409, 422` | Supprimer une zone |
-| Livreurs | `GET` | `/api/v1/livreurs` | `200, 400, 422` | Lister les livreurs (`zone_id`, `search`) |
-| Livreurs | `POST` | `/api/v1/livreurs` | `201, 404, 409, 422` | Créer un livreur |
-| Livreurs | `GET` | `/api/v1/livreurs/{livreur_id}` | `200, 404, 422` | Récupérer un livreur |
-| Livreurs | `PATCH` | `/api/v1/livreurs/{livreur_id}` | `200, 400, 404, 409, 422` | Mettre à jour partiellement un livreur |
-| Livreurs | `DELETE` | `/api/v1/livreurs/{livreur_id}` | `204, 404, 409, 422` | Supprimer un livreur |
-| Clients | `GET` | `/api/v1/clients` | `200, 400, 422` | Lister les clients expéditeurs (`search`) |
-| Clients | `POST` | `/api/v1/clients` | `201, 409, 422` | Créer un client expéditeur |
-| Clients | `GET` | `/api/v1/clients/{client_id}` | `200, 404, 422` | Récupérer un client expéditeur |
-| Clients | `PATCH` | `/api/v1/clients/{client_id}` | `200, 400, 404, 409, 422` | Mettre à jour partiellement un client |
-| Clients | `DELETE` | `/api/v1/clients/{client_id}` | `204, 404, 409, 422` | Supprimer un client expéditeur |
-| Destinataires | `GET` | `/api/v1/destinataires` | `200, 400, 422` | Lister les destinataires (`search`) |
-| Destinataires | `POST` | `/api/v1/destinataires` | `201, 409, 422` | Créer un destinataire |
-| Destinataires | `GET` | `/api/v1/destinataires/{destinataire_id}` | `200, 404, 422` | Récupérer un destinataire |
-| Destinataires | `PATCH` | `/api/v1/destinataires/{destinataire_id}` | `200, 400, 404, 409, 422` | Mettre à jour partiellement un destinataire |
-| Destinataires | `DELETE` | `/api/v1/destinataires/{destinataire_id}` | `204, 404, 409, 422` | Supprimer un destinataire |
-| Colis | `GET` | `/api/v1/colis` | `200, 400, 422` | Lister les colis (filtres multiples + `search`) |
-| Colis | `POST` | `/api/v1/colis` | `201, 404, 422` | Créer un colis (statut initial `CREE`) |
-| Colis | `GET` | `/api/v1/colis/{colis_id}` | `200, 404, 422` | Récupérer un colis |
-| Colis | `PATCH` | `/api/v1/colis/{colis_id}` | `200, 400, 404, 422` | Mettre à jour un colis (hors statut) |
-| Colis | `DELETE` | `/api/v1/colis/{colis_id}` | `204, 404, 422` | Supprimer un colis (cascade sur `historique`) |
-| Colis | `PATCH` | `/api/v1/colis/{colis_id}/statut` | `200, 400, 404, 422` | Changer le statut et journaliser l'historique |
-| Colis | `PATCH` | `/api/v1/colis/{colis_id}/assigner` | `200, 400, 404, 422` | Assigner un livreur de la même zone |
-| Colis | `GET` | `/api/v1/colis/{colis_id}/suivi` | `200, 404, 422` | Suivi simplifié (vue destinataire) |
-| Colis | `GET` | `/api/v1/colis/{colis_id}/historique` | `200, 400, 404, 422` | Historique paginé d'un colis |
-| Historique | `GET` | `/api/v1/historique` | `200, 400, 422` | Lister l'historique (`colis_id`, `statut_colis`) |
-| Historique | `GET` | `/api/v1/historique/{historique_id}` | `200, 404, 422` | Récupérer une entrée d'historique |
-| Chatbot | `POST` | `/api/v1/chatbot/ask` | `200, 404, 422, 502` | Interroger l'assistant IA SmartLogi |
+- **Opérations publiques (5)** : `GET /health`, `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/public/colis/{colis_id}/statut`, `POST /api/v1/chatbot/ask`.
+- **Opérations protégées `BearerAuth` (33)** : `GET /api/v1/auth/me`, `POST /api/v1/auth/livreurs`, ainsi que l'ensemble des opérations CRUD et métier sur `/api/v1/zones`, `/api/v1/livreurs`, `/api/v1/clients`, `/api/v1/destinataires`, `/api/v1/colis` et `/api/v1/historique`.
 
-## Tests
+## Tests automatisés & Couverture (`pytest` / `pytest-cov`)
+
+La suite est séparée en deux niveaux complémentaires (**129 tests au total**) :
+- **`tests/unit/` (31 tests, 0 appel base de données)** : repositories simulés (`MagicMock`), hashage Argon2id, validation JWT (valide, expiré, signature/secret falsifiés, claims invalides), mappers des modules et logique complète de la couche Service (**89 % de couverture sur les services uniquement via les tests unitaires**).
+- **`tests/integration/` (98 tests sur PostgreSQL `smartlogi_db_test`)** : transactions isolées par savepoint, flux `register -> login -> /auth/me -> route protégée`, cas `401` et `403`, isolation stricte entre clients et entre livreurs, cycle complet multi-acteurs d'un colis (`CREE -> LIVRE`), pagination/filtres/recherche, accès public destinataire et chatbot (`httpx.MockTransport`).
 
 ```powershell
-pytest -v
+# Exécuter uniquement les tests unitaires (sans base de données)
+pytest tests/unit -v
+
+# Exécuter uniquement les tests d'intégration (nécessite smartlogi-db sur 5433)
+pytest tests/integration -v
+
+# Exécuter toute la suite avec contrôle de couverture (>= 80 %) et rapport HTML
+pytest --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=80
 ```
 
-La suite comprend **81 tests** d'intégration exécutés sur PostgreSQL (avec transport HTTP mocké pour `chatbot`). Un avertissement `StarletteDeprecationWarning` concernant l'usage de `httpx` avec `starlette.testclient` peut apparaître sans bloquer l'exécution.
+### Livrables de couverture inclus
+
+- **Couverture totale mesurée** : **`95.25 %`** (`1979` instructions, chaque service entre `84 %` et `100 %`).
+- **Rapport terminal** : `docs/rapport_couverture.txt`
+- **Rapport HTML interactif** : `htmlcov/index.html`

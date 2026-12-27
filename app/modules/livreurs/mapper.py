@@ -5,7 +5,7 @@ from app.modules.livreurs.schemas import LivreurCreate, LivreurRead
 
 
 def to_entity(payload: LivreurCreate) -> Livreur:
-    """Convertit un sch?ma LivreurCreate en mod?le Livreur."""
+    """Convertit un schéma LivreurCreate en modèle Livreur."""
     return Livreur(
         nom=payload.nom,
         prenom=payload.prenom,
@@ -18,7 +18,7 @@ def to_entity(payload: LivreurCreate) -> Livreur:
 
 
 def to_read(livreur: Livreur) -> LivreurRead:
-    """Convertit un mod?le Livreur en sch?ma LivreurRead."""
+    """Convertit un modèle Livreur en schéma LivreurRead."""
     return LivreurRead(
         id=livreur.id,
         nom=livreur.nom,
@@ -34,5 +34,5 @@ def to_read(livreur: Livreur) -> LivreurRead:
 
 
 def to_read_list(livreurs: Sequence[Livreur]) -> list[LivreurRead]:
-    """Convertit une s?quence de Livreur en liste de LivreurRead."""
+    """Convertit une séquence de Livreur en liste de LivreurRead."""
     return [to_read(livreur) for livreur in livreurs]

@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_5cb334ea99068d64_models_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.1">coverage.py v7.18.1</a>,
-            created at 2026-12-27 15:37 +0000
+            created at 2026-12-27 17:50 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -87,7 +87,7 @@
     <p class="pln"><span class="n"><a id="t5" href="#t5">5</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">def</span> <span class="nam">to_entity</span><span class="op">(</span><span class="nam">payload</span><span class="op">:</span> <span class="nam">LivreurCreate</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">Livreur</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un sch?ma LivreurCreate en mod?le Livreur.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un sch&#233;ma LivreurCreate en mod&#232;le Livreur.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t">    <span class="key">return</span> <span class="nam">Livreur</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">        <span class="nam">nom</span><span class="op">=</span><span class="nam">payload</span><span class="op">.</span><span class="nam">nom</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">        <span class="nam">prenom</span><span class="op">=</span><span class="nam">payload</span><span class="op">.</span><span class="nam">prenom</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -100,7 +100,7 @@
     <p class="pln"><span class="n"><a id="t18" href="#t18">18</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t19" href="#t19">19</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t20" href="#t20">20</a></span><span class="t"><span class="key">def</span> <span class="nam">to_read</span><span class="op">(</span><span class="nam">livreur</span><span class="op">:</span> <span class="nam">Livreur</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">LivreurRead</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t21" href="#t21">21</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un mod?le Livreur en sch?ma LivreurRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t21" href="#t21">21</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit un mod&#232;le Livreur en sch&#233;ma LivreurRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t22" href="#t22">22</a></span><span class="t">    <span class="key">return</span> <span class="nam">LivreurRead</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t23" href="#t23">23</a></span><span class="t">        <span class="nam">id</span><span class="op">=</span><span class="nam">livreur</span><span class="op">.</span><span class="nam">id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t">        <span class="nam">nom</span><span class="op">=</span><span class="nam">livreur</span><span class="op">.</span><span class="nam">nom</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
@@ -116,7 +116,7 @@
     <p class="pln"><span class="n"><a id="t34" href="#t34">34</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t35" href="#t35">35</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t36" href="#t36">36</a></span><span class="t"><span class="key">def</span> <span class="nam">to_read_list</span><span class="op">(</span><span class="nam">livreurs</span><span class="op">:</span> <span class="nam">Sequence</span><span class="op">[</span><span class="nam">Livreur</span><span class="op">]</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">list</span><span class="op">[</span><span class="nam">LivreurRead</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit une s?quence de Livreur en liste de LivreurRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Convertit une s&#233;quence de Livreur en liste de LivreurRead.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t">    <span class="key">return</span> <span class="op">[</span><span class="nam">to_read</span><span class="op">(</span><span class="nam">livreur</span><span class="op">)</span> <span class="key">for</span> <span class="nam">livreur</span> <span class="key">in</span> <span class="nam">livreurs</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
 </main>
 <footer>
@@ -127,7 +127,7 @@
             <a class="nav" href="z_5cb334ea99068d64_models_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.1">coverage.py v7.18.1</a>,
-            created at 2026-12-27 15:37 +0000
+            created at 2026-12-27 17:50 +0000
         </p>
     </div>
 </footer>
