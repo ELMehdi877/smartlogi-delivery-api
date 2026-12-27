@@ -3,11 +3,21 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.pagination import PagedResponse, PageParams, get_page_params
+from app.modules.auth.dependencies import require_roles
+from app.modules.auth.models import RoleUtilisateur
 from app.modules.clients.mapper import to_read, to_read_list
 from app.modules.clients.schemas import ClientCreate, ClientRead, ClientUpdate
 from app.modules.clients.service import ClientService
 
-router = APIRouter(prefix="/clients", tags=["Clients"])
+router = APIRouter(
+    prefix="/clients",
+    tags=["Clients"],
+    dependencies=[Depends(require_roles(RoleUtilisateur.GESTIONNAIRE))],
+    responses={
+        401: {"description": "Authentification requise"},
+        403: {"description": "Réservé au rôle GESTIONNAIRE"},
+    },
+)
 
 
 def get_client_service(db: Session = Depends(get_db)) -> ClientService:

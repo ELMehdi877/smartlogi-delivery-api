@@ -14,6 +14,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.auth.service import AuthService
 from app.modules.chatbot.router import router as chatbot_router
 from app.modules.clients.router import router as clients_router
+from app.modules.colis.router import public_router as colis_public_router
 from app.modules.colis.router import router as colis_router
 from app.modules.destinataires.router import router as destinataires_router
 from app.modules.historique.router import router as historique_router
@@ -52,6 +53,10 @@ OPENAPI_TAGS = [
     {
         "name": "Authentification",
         "description": "Inscription client, connexion JWT, profil courant et comptes livreurs.",
+    },
+    {
+        "name": "Suivi Public",
+        "description": "Consultation publique du statut d'un colis sans authentification.",
     },
     {
         "name": "Zones",
@@ -126,6 +131,7 @@ async def add_security_headers(
 
 register_exception_handlers(app)
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(colis_public_router, prefix="/api/v1")
 app.include_router(zones_router, prefix="/api/v1")
 app.include_router(livreurs_router, prefix="/api/v1")
 app.include_router(clients_router, prefix="/api/v1")
